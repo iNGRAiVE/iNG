@@ -14,6 +14,10 @@ No backend should receive a private wallet key or a Studio encryption passphrase
 
 Verification must check network, finality, successful transactions, signer provenance, bounded lengths, link order, cycles and the stored SHA-256 hash. Encryption is optional and does not hide metadata.
 
+## Verification module
+
+The browser's readMemo function is responsible for finality and transaction/signer validation. The dependency-free (apart from Buffer) lib/ig2.js module then checks the manifest, chunk bounds, links and stored hash. Its reader dependency makes deterministic offline tests possible without a wallet or network calls. Run npm test to exercise valid reconstruction and failure cases.
+
 ## Operational limitations
 
 RPC availability determines whether historical data can be recovered. Studio checkpoints are browser-local; an unresolved or expired pending signature needs careful inspection before retrying. Archive discovery scans recent transactions for a supplied wallet, not a global database. Tokens are not guaranteed to be liquid or listed anywhere.

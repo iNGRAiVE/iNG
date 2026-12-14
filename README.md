@@ -56,6 +56,7 @@ The core is JavaScript ES modules. HTML and CSS are kept for the interface rathe
 
 ```sh
 npm install
+npm test
 npm run build
 npm run dev
 ```
@@ -69,6 +70,8 @@ For local development with API functions, use `vercel dev` after setting up your
 | `app.js` | Original mainnet app, assets and swap interface |
 | `studio.js` | Persistence Studio wallet and engraving workflow |
 | `sdk.js` | IG1 transaction and retrieval SDK |
+| `lib/ig2.js` | Reusable IG2 manifest parsing and byte reconstruction |
+| `test/` | Offline protocol regression tests |
 | `api/` | Server-side RPC, verification, archive, asset and swap routes |
 | `public/` | Artwork, visual effects and protocol references |
 | `docs/` | Architecture, local setup and security boundaries |
