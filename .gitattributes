@@ -1,4 +1,7 @@
-# The JavaScript files in this repository are maintained source, not minified build artifacts.
-*.js linguist-generated=false
-# The public SDK is a distribution copy of the root SDK; avoid double-counting it.
-public/sdk.js linguist-generated=true
+# The protocol, wallet workflows and server handlers are maintained JavaScript.
+*.js linguist-language=JavaScript linguist-detectable=true linguist-generated=false linguist-vendored=false
+# Keep markup and styles counted as their actual languages.
+*.html linguist-language=HTML linguist-detectable=true
+*.css linguist-language=CSS linguist-detectable=true
+# The public SDK duplicates the maintained root SDK; count it only once.
+public/sdk.js linguist-generated=true linguist-detectable=false
