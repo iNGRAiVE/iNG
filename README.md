@@ -1,0 +1,86 @@
+<div align="center">
+  <img src="./public/portrait.webp" alt="The iNGRAiVE ghost, half human and half digital skull" width="260" />
+
+  <h1>iNGRAiVE_</h1>
+  <p><strong>The internet forgets. We build technology that remembers.</strong></p>
+
+  <p><a href="https://ingraive.tech">Enter iNGRAiVE</a> · <a href="https://www.ingraive.tech/studio.html">Persistence Studio</a> · <a href="https://x.com/ingraive">@ingraive</a></p>
+
+  <img src="https://img.shields.io/badge/network-Solana%20mainnet-9af78d?style=flat-square&labelColor=101510" alt="Solana mainnet" />
+  <img src="https://img.shields.io/badge/core-JavaScript-9af78d?style=flat-square&labelColor=101510" alt="JavaScript" />
+</div>
+
+```text
+> memory.init
+> fragment.chain
+> integrity.verify
+> existence.return_
+```
+
+## Why iNGRAiVE exists
+
+A file stored behind a URL is only as durable as the service hosting it. iNGRAiVE takes a different approach: engrave the bytes themselves into linked Solana transactions, then retrieve and verify them from a manifest signature.
+
+Artwork, code, small files and memories can be preserved without relying on a single file-hosting service. The goal is digital persistence, not another interface for launching tokens alone.
+
+## What is running today
+
+| Capability | Implementation |
+| --- | --- |
+| Engrave and reconstruct | Linked SPL Memo transactions; IG1 and IG2 |
+| Integrity | Finalized transactions, linked chunks, common signer, SHA-256 |
+| Persistence Studio | Up to 16 KiB of input, optional gzip and local AES-GCM encryption |
+| Digital assets | Fixed-supply Token-2022 assets with engraving references |
+| Wallet control | User signs transactions; no custody of private keys |
+| Archive | Recent wallet-scoped manifest discovery |
+| Swaps | Jupiter integration for assets with available routes |
+
+**No permanent-storage guarantee is made:** historical retrieval depends on archival RPC access and continued network availability. Encrypted records expose their public metadata; a passphrase is required to recover plaintext.
+
+## The path of a memory
+
+```mermaid
+flowchart LR
+    A[Original bytes] --> B[Optional encode / encrypt]
+    B --> C[Linked Memo chunks]
+    C --> D[Manifest signature]
+    D --> E[Verify and reconstruct]
+    E --> F[Original data or encrypted payload]
+```
+
+The manifest is the retrieval reference. IG2 hashes the stored bytes before decryption or decompression. A token is a separate asset; its metadata can reference an engraving.
+
+## Work with the code
+
+The core is JavaScript ES modules. HTML and CSS are kept for the interface rather than introducing a heavier framework. The application uses Vite, Solana Web3.js and server-side Vercel functions.
+
+```sh
+npm install
+npm run build
+npm run dev
+```
+
+For local development with API functions, use `vercel dev` after setting up your own environment. Never put credentials in client-side code or in Git. See [environment configuration](.env.example).
+
+### Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `app.js` | Original mainnet app, assets and swap interface |
+| `studio.js` | Persistence Studio wallet and engraving workflow |
+| `sdk.js` | IG1 transaction and retrieval SDK |
+| `api/` | Server-side RPC, verification, archive, asset and swap routes |
+| `public/` | Artwork, visual effects and protocol references |
+| `docs/` | Architecture, local setup and security boundaries |
+
+Read the [IG2 wire format](public/protocol-v2.txt) and [architecture notes](docs/architecture.md).
+
+## Security and scope
+
+Mainnet writes cost SOL and require the user's authorization. There is no independent security audit yet. This repository uses existing Solana programs, not a deployed custom iNGRAiVE smart contract. The archive is not a global index, and automatic timed decryption, guaranteed liquidity and a full NFT collection launchpad are not implemented.
+
+Do not engrave plaintext that you would not want publicly accessible. Test with small, non-sensitive inputs and inspect all wallet requests.
+
+---
+
+<div align="center"><strong>Preserve. Verify. Reconstruct. Exist._</strong><br />Built for the persistent internet.</div>
