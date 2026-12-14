@@ -1,0 +1,4 @@
+# The JavaScript files in this repository are maintained source, not minified build artifacts.
+*.js linguist-generated=false
+# The public SDK is a distribution copy of the root SDK; avoid double-counting it.
+public/sdk.js linguist-generated=true

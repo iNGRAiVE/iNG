@@ -1,3 +1,6 @@
+// We test the reconstruction path with synthetic transactions so developers can check failure
+// cases without a wallet, SOL or live RPC.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -8,17 +11,32 @@ const ref = 'A'.repeat(88);
 const first = 'B'.repeat(88);
 const last = 'C'.repeat(88);
 const payer = 'D'.repeat(44);
-const b64 = bytes => Buffer.from(bytes).toString('base64');
+const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 
 async function fixture() {
   const data = Uint8Array.from({ length: IG2.chunkBytes + 1 }, (_, i) => i % 251);
   const hash = createHash('sha256').update(data).digest('hex');
   const records = new Map([
-    [ref, { payer, memo: ['IG2M', 2, data.length, hash, last, b64('memory.bin'), b64('application/octet-stream'), 'n'].join('|') }],
+    [
+      ref,
+      {
+        payer,
+        memo: [
+          'IG2M',
+          2,
+          data.length,
+          hash,
+          last,
+          b64('memory.bin'),
+          b64('application/octet-stream'),
+          'n',
+        ].join('|'),
+      },
+    ],
     [first, { payer, memo: ['IG2C', 0, '-', b64(data.slice(0, IG2.chunkBytes))].join('|') }],
-    [last, { payer, memo: ['IG2C', 1, first, b64(data.slice(IG2.chunkBytes))].join('|') }]
+    [last, { payer, memo: ['IG2C', 1, first, b64(data.slice(IG2.chunkBytes))].join('|') }],
   ]);
-  const read = async signature => {
+  const read = async (signature) => {
     if (!records.has(signature)) throw new Error('Transaction unavailable');
     return records.get(signature);
   };
