@@ -1,0 +1,8 @@
+iNGRAiVE Persistence Studio / IG2
+Network: Solana mainnet-beta, genesis 5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d.
+Memo program: MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr.
+Chunk: IG2C|index (zero-based)|previous signature or -|base64 bytes.
+Manifest: IG2M|chunk count|stored bytes|SHA-256 stored bytes hex|last chunk signature|base64 UTF8 filename|base64 UTF8 MIME|flags.
+Flags: n=none, g=gzip, e=encrypted, ge=gzip then encrypted.
+Encryption: random 16-byte salt then 12-byte IV then AES-256-GCM ciphertext including 16-byte authentication tag. PBKDF2 SHA-256 600000 iterations on UTF8 passphrase. Decrypt then decompress. No key escrow or timed access. Do not publish confidential material.
+Validate finalized successful transactions, exactly one matching Memo instruction, common fee payer signer, manifest/chunk bounds and descending index/link order, no cycles, terminal previous=-, exact length and SHA-256. 480-byte chunks. Studio cap 16384 raw bytes, 16428 stored bytes. Archive is wallet-scoped and bounded. Transaction history availability depends on archival RPC. No new smart contract. IG1 remains accessible through legacy explorer. No platform service fee in IG2.
