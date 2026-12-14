@@ -1,8 +1,7 @@
 // Public discovery is opt-in. Never store private keys, passphrases or artifact bytes here.
 import { neon } from '@neondatabase/serverless';
 import { createPublicKey, verify } from 'node:crypto';
-import { PublicKey } from '@solana/web3.js';
-import { publicationMessage, validatePublication, signatureOK, ownerOK, categories } from '../lib/publication.js';
+import { publicationMessage, validatePublication, signatureOK, ownerOK, categories, ownerBytes } from '../lib/publication.js';
 import { verifyEngraving } from '../lib/chain.js';
 export const config={maxDuration:60};
 export default async function handler(req,res) {
@@ -31,7 +30,7 @@ export default async function handler(req,res) {
       if(typeof p.proof!=='string'||p.proof.length>100) throw Error();
       const proof=Buffer.from(p.proof,'base64');
       if(proof.length!==64) throw Error();
-      const raw=new PublicKey(p.owner).toBytes();
+      const raw=ownerBytes(p.owner);
       const key=createPublicKey({key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),Buffer.from(raw)]),format:'der',type:'spki'});
       if(!verify(null,Buffer.from(publicationMessage(p)),key,proof)) throw Error();
     } catch {return res.status(400).json({error:'Invalid wallet publication authorization'});}
