@@ -17,7 +17,7 @@ export default defineConfig({
   resolve: { alias: { buffer: 'buffer/' } },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { main: resolve('index.html'), studio: resolve('studio.html') } },
+    rollupOptions: { input: { main: resolve('index.html'), studio: resolve('studio.html'), network: resolve('network.html') } },
   },
   plugins: [
     {
@@ -40,7 +40,7 @@ export default defineConfig({
       name: 'studio-entry-and-social-and-token',
       transformIndexHtml(html, ctx) {
         html = html
-          .replace('</nav>', social + '</nav>')
+          .replace('</nav>', '<a href="/network.html">MEMORY NETWORK</a>' + social + '</nav>')
           .replace(
             '</footer>',
             '<span style="display:inline-block;margin-inline:12px">' + social + '</span></footer>',

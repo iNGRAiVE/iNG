@@ -87,3 +87,7 @@ Do not engrave plaintext that you would not want publicly accessible. Test with 
 ---
 
 <div align="center"><strong>Preserve. Verify. Reconstruct. Exist._</strong><br />Built for the persistent internet.</div>
+
+## V3.1 / The Persistent Web
+
+Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network.html). The [V3.1 architecture notes](docs/v3.1.md) explain opt-in indexing, local recovery and sandbox limitations. GHOST//RUNNER is a reference build; engraving it requires a wallet transaction.
