@@ -1,6 +1,7 @@
 // Persistence Studio is our workspace for smaller files, messages and encrypted memories.
 // Prepare locally, ask for consent, then write linked transactions with the user's wallet.
 
+import { DRAFT_KEY } from './forge/pack.js';
 import { IG2, reconstructStored } from './lib/ig2.js';
 import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
 import { Buffer } from 'buffer';
@@ -189,7 +190,8 @@ async function prepare() {
     if (kind === 'identity' || kind === 'ghost')
       s = JSON.stringify({ schema: 'ig2/' + kind, author: payer.toString(), name, content: s });
     data = enc.encode(s);
-    mime = kind === 'identity' || kind === 'ghost' ? 'application/json' : 'text/plain';
+    mime = kind === 'identity' || kind === 'ghost' ? 'application/json' : kind === 'html' ? 'text/html' : 'text/plain';
+    if (kind === 'html' && !/\.html?$/i.test(name)) name += '.html';
   }
   if (!data.length || data.length > LIMIT) throw Error('Artifact must be 1–16384 bytes');
   const original = data.length;
@@ -297,10 +299,11 @@ async function send(p, memo) {
   const fee = await conn.getFeeForMessage(tx.compileMessage());
   if (fee.value === null || (await conn.getBalance(payer)) < fee.value)
     throw Error('Insufficient SOL or unavailable fee');
+  const expectedMessage = Buffer.from(tx.serializeMessage());
   const signed = await wallet.signTransaction(tx);
   if (
     !signed.signature ||
-    !Buffer.from(signed.serializeMessage()).equals(Buffer.from(tx.serializeMessage()))
+    !Buffer.from(signed.serializeMessage()).equals(expectedMessage)
   )
     throw Error('Wallet changed transaction');
   const raw = signed.serialize();
@@ -317,7 +320,7 @@ async function send(p, memo) {
   }).then((r) => r.json());
   if (sim.error || !sim.result?.value || sim.result.value.err)
     throw Error('Simulation rejected transaction; nothing submitted');
-  p.pending = { signature, memo, lastValidBlockHeight: block.lastValidBlockHeight };
+  p.pending = { signature, memo, raw: b64(raw), lastValidBlockHeight: block.lastValidBlockHeight };
   save(p);
   const returned = await conn.sendRawTransaction(raw, { skipPreflight: false, maxRetries: 3 });
   if (returned !== signature) throw Error('RPC signature mismatch');
@@ -326,6 +329,19 @@ async function send(p, memo) {
 async function settle(p) {
   const q = p.pending;
   if (!q) return;
+  // A retry may only rebroadcast the original signed bytes; never silently sign a replacement.
+  if (q.raw) {
+    const prior = (await conn.getSignatureStatuses([q.signature], {searchTransactionHistory:true})).value[0];
+    if (!prior && (await conn.getBlockHeight('finalized')) <= q.lastValidBlockHeight) {
+      const raw = un64(q.raw), tx = Transaction.from(raw);
+      if (!tx.signature || b58(tx.signature) !== q.signature || !tx.verifySignatures() ||
+          !Buffer.from(tx.serializeMessage()).equals(Buffer.from(memoTx(new PublicKey(p.payer),tx.recentBlockhash,q.memo).serializeMessage())))
+        throw Error('Saved signed transaction is invalid');
+      await conn.sendRawTransaction(raw,{skipPreflight:false,maxRetries:3}).catch(()=>{});
+    }
+    if (!prior && (await conn.getBlockHeight('finalized')) > q.lastValidBlockHeight)
+      throw Error('Pending signature expired or unavailable. Inspect it in Explorer before abandoning; no replacement was signed: '+q.signature);
+  }
   await finalStatus(q.signature);
   const tx = await readMemo(q.signature);
   if (tx.payer !== p.payer || tx.memo !== q.memo)
@@ -336,6 +352,10 @@ async function settle(p) {
   save(p);
 }
 async function write(p) {
+  if (!navigator.locks) throw Error('Use a browser supporting Web Locks for safe mainnet writes');
+  return navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true}, async lock=>{if(!lock)throw Error('Another tab is writing');const saved=localStorage.getItem(KEY);if(saved&&JSON.parse(saved).hash!==p.hash)throw Error('Another checkpoint exists');return writeLocked(saved?JSON.parse(saved):p)});
+}
+async function writeLocked(p) {
   if (!$('consent').checked) throw Error('Confirm mainnet consent');
   if (!wallet?.publicKey) await connect();
   if (providerKey().toString() !== p.payer) throw Error('Use original wallet');
@@ -368,6 +388,8 @@ async function write(p) {
   $('write').disabled = true;
   $('ref').value = p.prev;
   log('VERIFIED MANIFEST: ' + p.prev);
+  $('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';
+  $('publish-link').hidden=false;
   location.hash = 'recover';
   out('verification', 'Finalized and verified. Click Verify on chain to recover.');
 }
@@ -478,3 +500,9 @@ bind(
   'results',
 );
 sync();
+
+// A Forge handoff is only a local draft. The user still prepares, estimates and signs.
+if(new URLSearchParams(location.search).get('forge')==='1'){
+  try{const d=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null');if(d&&typeof d.source==='string'&&enc.encode(d.source).length<=LIMIT){$('kind').value='html';$('name').value=String(d.name).slice(0,48);$('content').value=d.source;sync();sessionStorage.removeItem(DRAFT_KEY);out('estimate','Forge draft loaded. Prepare and estimate before signing.');}}catch{out('estimate','Forge draft unavailable; download and upload the HTML instead.')}
+}
+$('abandon').onclick=async()=>{if(busy)return;if(!navigator.locks){out('progress','Use a browser supporting Web Locks.');return}await navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true},lock=>{if(!lock){out('progress','Another tab is writing');return}const raw=localStorage.getItem(KEY);if(!raw)return;const p=JSON.parse(raw);if(confirm('Abandon local checkpoint? Confirmed transactions remain on Solana and fees are not refunded. Inspect pending signature first: '+(p.pending?.signature||'none'))){localStorage.removeItem(KEY);plan=null;$('write').disabled=true;out('progress','Local checkpoint abandoned. Existing chain transactions remain.')}})};

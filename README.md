@@ -91,3 +91,7 @@ Do not engrave plaintext that you would not want publicly accessible. Test with 
 ## V3.1 / The Persistent Web
 
 Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network.html). The [V3.1 architecture notes](docs/v3.1.md) explain opt-in indexing, local recovery and sandbox limitations. GHOST//RUNNER is a reference build; engraving it requires a wallet transaction.
+
+## V3.2 / Beyond the Server
+
+[Ghost Forge](https://ingraive.tech/forge.html) · [V3.2 architecture and limits](docs/v3.2.md). Build a portable HTML artifact, preview it in isolation and hand it to Studio for wallet-authorized engraving.

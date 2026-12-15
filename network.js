@@ -101,5 +101,7 @@ $('recover').onclick=recover;
 $('download').onclick=()=>{if(!current)return;const url=URL.createObjectURL(new Blob([current.data],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=current.name.replace(/[^a-zA-Z0-9._ -]/g,'_')||'artifact.bin';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('run').onclick=()=>{if(current&&confirm('Run this verified but untrusted HTML in a restricted frame? Do not enter secrets.'))runIsolated($('runtime'),dec.decode(current.data))};
 $('demo').onclick=async()=>{try{const r=await fetch('/ghost-runner.html');if(!r.ok)throw Error();runIsolated($('demo-frame'),await r.text())}catch{status('demo-frame','Demo unavailable')}};
-const params=new URLSearchParams(location.search);if(params.get('ref')){$('reference').value=params.get('ref');location.hash='signal'}
+const params=new URLSearchParams(location.search);if(signatureOK(params.get('ref'))){$('reference').value=params.get('ref');location.hash='signal';recover()}if(signatureOK(params.get('publish'))){$('publish-ref').value=params.get('publish');$('publish-ref').closest('details').open=true;location.hash='archive'}
+$('stop-run').onclick=()=>$('runtime').replaceChildren();
+$('share').onclick=async()=>{const ref=$('reference').value.trim();if(!signatureOK(ref)){status('proof','Enter a valid manifest signature');return}const link=location.origin+'/network.html?ref='+encodeURIComponent(ref)+'#signal';try{await navigator.clipboard.writeText(link);status('proof',$('proof').textContent+'\nCopied: '+link)}catch{status('proof',$('proof').textContent+'\n'+link)}};
 search();

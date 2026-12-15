@@ -1,0 +1,2 @@
+/* The workshop is a working terminal, not a simulated product screenshot. */
+.editors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.editors textarea{display:block;width:100%;resize:vertical;margin-top:6px;padding:12px;background:#0c140d;color:#b8f89b;border:1px solid var(--line);font:13px/1.55 ui-monospace,monospace;tab-size:2}.record{margin:10px 0}#frame:empty{display:none}@media(max-width:800px){.editors{grid-template-columns:1fr}}
