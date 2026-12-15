@@ -16,8 +16,8 @@ export default async function handler(req,res){
   if(!req.query.mint)return res.json({mainnet:true,program:DBC,sdk:'2.0.0',mode:'unsigned transaction preparation'});
   const mint=new PublicKey(req.query.mint);const p=await client.state.getPoolByBaseMint(mint);
   if(!p)return res.json({mainnet:true,found:false,mint:mint.toBase58()});
-  const a=p.account,c=await client.state.getPoolConfig(a.config);
-  return res.json({mainnet:true,found:true,pool:p.publicKey.toBase58(),mint:mint.toBase58(),creator:a.creator.toBase58(),config:a.config.toBase58(),quoteMint:c.quoteMint.toBase58(),quoteReserve:a.quoteReserve.toString(),migrationThreshold:c.migrationQuoteThreshold.toString(),progress:await client.state.getPoolQuoteTokenCurveProgress(p.publicKey),migrationOption:c.migrationOption});
+  const a=p.account.poolState??p.account,c=await client.state.getPoolConfig(a.config);if(!c||!a.baseMint.equals(mint))throw Error('DBC identity mismatch');
+  return res.json({mainnet:true,found:true,pool:p.publicKey.toBase58(),mint:mint.toBase58(),creator:a.creator.toBase58(),config:a.config.toBase58(),quoteMint:c.quoteMint.toBase58(),quoteReserve:a.quoteReserve.toString(),migrationThreshold:c.migrationQuoteThreshold.toString(),progress:await client.state.getPoolQuoteTokenCurveProgress(p.publicKey),migrationOption:c.migrationOption,isMigrated:a.isMigrated===undefined?null:Boolean(a.isMigrated)});
  }
  if(!req.body||JSON.stringify(req.body).length>5000)return res.status(400).json({error:'Invalid request'});
  const p=validateLaunch(req.body.launch);const payer=new PublicKey(req.body.payer),configKey=new PublicKey(req.body.config),baseMint=new PublicKey(req.body.mint),quoteMint=new PublicKey(SOL);
