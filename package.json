@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/build-phantom.mjs",
+    "build": "node --test test/roam.test.js && vite build && node tools/build-phantom.mjs",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack-project.mjs"
   },
@@ -14,7 +14,8 @@
     "@solana/spl-token": "0.4.14",
     "@solana/spl-token-metadata": "0.1.6",
     "buffer": "6.0.3",
-    "@neondatabase/serverless": "1.0.2"
+    "@neondatabase/serverless": "1.0.2",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "vite": "6.4.1"
