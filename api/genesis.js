@@ -6,9 +6,9 @@ export const config={maxDuration:60};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'GET or POST required'});
- if(!process.env.SOLANA_RPC_URL)return res.status(503).json({error:'Mainnet RPC not configured'});
+ const endpoint=process.env.SOLANA_RPC_URL||(process.env.VERCEL_ENV==='preview'?'https://api.mainnet-beta.solana.com':null);if(!endpoint)return res.status(503).json({error:'Mainnet RPC not configured'});
  try{
- const conn=new Connection(process.env.SOLANA_RPC_URL,'confirmed');
+ const conn=new Connection(endpoint,'confirmed');
  if(await conn.getGenesisHash()!==MAINNET)throw Error('Mainnet required');
  const program=await conn.getAccountInfo(new PublicKey(DBC),'finalized');if(!program?.executable)throw Error('DBC program unavailable');
  const client=new DynamicBondingCurveClient(conn,'finalized');
