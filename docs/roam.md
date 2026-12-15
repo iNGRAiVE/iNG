@@ -7,3 +7,6 @@ The character is displayed using a native HTML image with explicit dimensions an
 
 ## 2.2 — Liminal Streets
 Wider streets and crosswalks, brighter facades, sparser gateways and a street-level follow camera. The ghost is still illustrated 2.5D but now has perspective-scaled screen projection. Six visible guide types and a distant signal initiate two-stage encounters; their directions determine the next waypoint route. Dialogue and guide behavior are authored, not live LLM calls. The journey remains automatic with pause, speed and manual continue controls.
+
+## 2.3 — Human-scale cinematography
+Human-sized 1.7 m silhouette, 2 m textured plane, approximately 35 cm hover clearance. The canvas-decoded artwork is a world-space depth-tested sprite, with native HTML image fallback. Street, cinematic, portrait and skyline presets; yaw, pitch, distance, focal field of view and horizontal/vertical framing are adjustable; collision protection constrains camera movement. Added human-scale street lamps, facade details and optional planar wet-ground reflection. Existing narrative/route engine is unchanged. Three.js WebGL rather than Unreal Engine; no new external assets, services or wallet actions.

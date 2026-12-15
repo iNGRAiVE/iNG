@@ -6,3 +6,7 @@ test('movement follows waypoints without cutting corners',()=>{let a=chapters[0]
 import {encounters,guidedRoute} from '../roam-story.js';
 test('each guide leads to the next district via connected streets',()=>{assert.equal(encounters.length,chapters.length);for(let i=0;i<chapters.length;i++){let last=chapters[i].node,p=guidedRoute(i,last);for(let n of p){assert.ok(neighbors[last].includes(n));last=n}if(i<6){assert.equal(encounters[i].next,i+1);assert.equal(last,chapters[i+1].node);assert.ok(p.length>0)}else{assert.equal(encounters[i].next,null);assert.equal(p.length,0)}}});
 test('echo guidance turns east before heading south',()=>{let p=guidedRoute(3,chapters[3].node);assert.ok(nodes[p[0]].x>nodes[chapters[3].node].x);assert.equal(p.at(-1),chapters[4].node)});
+
+import {FIGURE_HEIGHT,ART_HEIGHT,HOVER_CLEARANCE,cameraPresets,projectedHeight,cameraPosition,segmentClear} from '../roam-lens.js';
+test('human scale and default perspective keep the city dominant',()=>{assert.equal(FIGURE_HEIGHT,1.7);assert.ok(HOVER_CLEARANCE<.5);assert.ok(ART_HEIGHT<2.1);let p=cameraPresets[0],h=projectedHeight(p.distance,p.fov,900);assert.ok(h>100&&h<230)});
+test('camera collision checks reject tower intersections and allow street line',()=>{const p={x:0,y:1.2,z:0},b=[{x:15,z:15,w:17,d:17,h:100}];assert.ok(segmentClear(p,{x:0,y:3,z:30},b));assert.equal(segmentClear(p,{x:20,y:3,z:20},b),false);const cam=cameraPosition({x:0,z:0},Math.PI,0,13,8.2);assert.ok(cam.y>2&&cam.y<4);assert.ok(cam.z>7)});
