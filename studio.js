@@ -205,6 +205,7 @@ async function prepare() {
   name = Array.from(name).slice(0, 48).join('');
   if (enc.encode(name).length > 96) throw Error('Filename too long');
   mime = mime.slice(0, 80);
+  if(enc.encode(mime).length>320)throw Error('MIME exceeds protocol bounds');
   let flags = '';
   if ($('compress').checked) {
     const g = await transform(data, 'gzip').catch(() => null);
@@ -232,6 +233,8 @@ async function prepare() {
   };
   const block = await conn.getLatestBlockhash();
   const count=layout(data.length).total;
+  const chunkSample=memoTx(payer,block.blockhash,coreMemo(p,data,0,[]));
+  chunkSample.serialize({requireAllSignatures:false,verifySignatures:false});
   const sample = memoTx(payer, block.blockhash, coreMemo(p,data,count-1,Array(count-1).fill('1'.repeat(88))));
   sample.serialize({ requireAllSignatures: false, verifySignatures: false });
   const f = await conn.getFeeForMessage(sample.compileMessage());
@@ -363,7 +366,7 @@ async function settle(p) {
 }
 async function write(p, resume = false) {
   if (!navigator.locks) throw Error('Use a browser supporting Web Locks for safe mainnet writes');
-  return navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true}, async lock=>{if(!lock)throw Error('Another tab is writing');const saved=localStorage.getItem(KEY);if(resume){if(!saved)throw Error('Checkpoint no longer exists');const latest=JSON.parse(saved);if(latest.hash!==p.hash||latest.payer!==p.payer)throw Error('Checkpoint changed; inspect and resume again');return writeLocked(latest)}if(saved)throw Error('Another checkpoint exists; resume first');return writeLocked(p)});
+  return navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true}, async lock=>{if(!lock)throw Error('Another tab is writing');const saved=localStorage.getItem(KEY);if(resume){if(!saved)throw Error('Checkpoint no longer exists');const latest=JSON.parse(saved);if(latest.hash!==p.hash||latest.payer!==p.payer||latest.version!==p.version)throw Error('Checkpoint changed; inspect and resume again');return writeLocked(latest)}if(saved)throw Error('Another checkpoint exists; resume first');return writeLocked(p)});
 }
 async function writeLocked(p) {
   if (!$('consent').checked) throw Error('Confirm mainnet consent');
