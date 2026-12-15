@@ -107,3 +107,7 @@ Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network
 ## NEXUS / 3.5
 
 [Discovery and creator profiles](https://ingraive.tech/nexus.html) · [IGN1 specification](docs/nexus.md). Wallet-authored profiles, project records, collections and direct recovery links. Browse the existing opt-in archive or trace a creator's recent on-chain metadata.
+
+## PHANTOM / 3.6
+
+[Standalone recovery client](https://www.ingraive.tech/phantom.html) · [SDK 2.0](https://www.ingraive.tech/phantom-sdk.mjs) · [Node CLI](https://www.ingraive.tech/phantom-cli.mjs) · [Recovery notes](docs/phantom.md). Download the client while the site is available and recover IG2/IG3 data directly through your own archival Solana RPC.

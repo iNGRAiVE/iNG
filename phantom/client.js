@@ -1,0 +1,16 @@
+// No hosted imports, no wallet, no automatic execution of recovered content.
+import {createReader,recover,decodeStored,parsePackage,storedHash} from '../lib/phantom.js';
+const $=s=>document.getElementById(s);let result=null,loaded=null,busy=false;
+function status(s){$('status').textContent=s}
+function download(name,data,type='application/octet-stream'){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function reset(){result=null;$('export').disabled=$('save').disabled=$('stored').disabled=true}
+function reader(){return createReader($('rpc').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))}
+function run(id,fn){$(id).onclick=async()=>{if(busy)return;busy=true;$(id).disabled=true;try{await fn()}catch(e){status(e.message)}finally{busy=false;$(id).disabled=false;if(!result)reset()}}}
+$('import').onchange=async()=>{if(busy)return;reset();loaded=null;try{const f=$('import').files[0];if(!f||f.size>16384)throw Error('Memory package must be under 16 KiB');loaded=parsePackage(JSON.parse(await f.text()));for(const k of ['manifest','echo','nexus'])$(k).value=loaded[k];status('Package loaded. Recover to verify its claims against Solana.')}catch(e){status(e.message)}};
+for(const k of ['manifest','echo','nexus','rpc'])$(k).oninput=()=>{reset();if(k!=='rpc')loaded=null};
+run('probe',async()=>{status('Checking selected providers…');const rows=await reader().probe();status(rows.map(x=>'RPC '+x.provider+': '+(x.ok?'mainnet / finalized slot '+x.slot:'unavailable or wrong network')+' / '+x.ms+' ms').join('\n'))});
+run('recover',async()=>{reset();status('Reconstructing from selected Solana RPCs…');result=await recover(reader(),{manifest:$('manifest').value.trim(),echo:$('echo').value.trim(),nexus:$('nexus').value.trim(),memory:loaded});$('export').disabled=$('save').disabled=$('stored').disabled=false;status(['STORED SHA-256 VERIFIED',result.name,'Protocol: IG'+result.version,'Signer: '+result.payer,'Hash: '+result.hash,'Stored bytes: '+result.data.length,'Encoding: '+result.flags,'ECHO revisions: '+(result.history?.revisions.length??'not requested'),'NEXUS: '+(result.project?.name??'not requested'),'Elapsed: '+result.elapsedMs+' ms','RPC requests: '+result.stats.requests+' / failed requests: '+result.stats.failed,'Provider-reported finality; not a trustless light client.'].join('\n'))});
+$('export').onclick=()=>{if(result)download('memory.ig.json',JSON.stringify(result.package,null,2),'application/json')};
+$('stored').onclick=()=>{if(result)download('engraving.stored.bin',result.data)};
+$('save').onclick=async()=>{if(busy||!result)return;busy=true;try{const r=result,data=await decodeStored(r,$('pass').value);$('pass').value='';const name=r.name.replace(/[^a-zA-Z0-9._-]/g,'_').replace(/^\.+/,'')||'recovered.bin';download(name,data);status('Decoded and downloaded '+data.length+' bytes. SHA-256 of decoded bytes: '+await storedHash(data)+'\nTreat recovered files as untrusted.')}catch(e){status(e.message)}finally{busy=false}};
+const p=new URLSearchParams(location.search);for(const k of ['manifest','echo','nexus'])if(p.has(k))$(k).value=p.get(k);

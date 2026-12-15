@@ -1,11 +1,11 @@
 {
   "name": "ingraive",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node tools/build-phantom.mjs",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack-project.mjs"
   },
