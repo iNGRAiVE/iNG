@@ -408,7 +408,7 @@ async function writeLocked(p) {
   $('ref').value = p.prev;
   log('VERIFIED MANIFEST: ' + p.prev);
   $('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';
-  $('publish-link').hidden=false;$('echo-link').href='/echo.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('echo-link').hidden=false;$('nexus-link').href='/nexus.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('nexus-link').hidden=false;
+  $('publish-link').hidden=false;$('echo-link').href='/echo.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('echo-link').hidden=false;$('nexus-link').href='/nexus.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('nexus-link').hidden=false;$('phantom-link').href='/phantom.html?manifest='+encodeURIComponent(p.prev);$('phantom-link').hidden=false;
   location.hash = 'recover';
   out('verification', 'Finalized and verified. Click Verify on chain to recover.');
 }
@@ -540,7 +540,7 @@ async function writeCore(p,data){
  if(p.pending){if(p.next>=total||p.pending.memo!==coreMemo(p,data,p.next,p.refs)||!sig(p.pending.signature))throw Error('Pending record mismatch');await settle(p)}
  while(p.next<total){log('Record '+(p.next+1)+' / '+total+' — approve wallet');await send(p,coreMemo(p,data,p.next,p.refs))}
  const verified=await recover(p.prev);if(verified.hash!==p.hash||verified.payer!==p.payer||verified.version!==3)throw Error('Post-write verification failed');
- localStorage.removeItem(KEY);plan=null;$('write').disabled=true;$('ref').value=p.prev;log('VERIFIED IG3 MANIFEST: '+p.prev);$('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';$('publish-link').hidden=false;$('echo-link').href='/echo.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('echo-link').hidden=false;$('nexus-link').href='/nexus.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('nexus-link').hidden=false;location.hash='recover';out('verification','Finalized and verified. Click Verify on chain to recover.');
+ localStorage.removeItem(KEY);plan=null;$('write').disabled=true;$('ref').value=p.prev;log('VERIFIED IG3 MANIFEST: '+p.prev);$('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';$('publish-link').hidden=false;$('echo-link').href='/echo.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('echo-link').hidden=false;$('nexus-link').href='/nexus.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('nexus-link').hidden=false;$('phantom-link').href='/phantom.html?manifest='+encodeURIComponent(p.prev);$('phantom-link').hidden=false;location.hash='recover';out('verification','Finalized and verified. Click Verify on chain to recover.');
 }
 
 // ECHO links load a manifest only. Recovery remains an explicit user action.

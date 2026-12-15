@@ -5,7 +5,7 @@ function status(s){$('status').textContent=s}
 function download(name,data,type='application/octet-stream'){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function reset(){result=null;$('export').disabled=$('save').disabled=$('stored').disabled=true}
 function reader(){return createReader($('rpc').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))}
-function run(id,fn){$(id).onclick=async()=>{if(busy)return;busy=true;$(id).disabled=true;try{await fn()}catch(e){status(e.message)}finally{busy=false;$(id).disabled=false;if(!result)reset()}}}
+function run(id,fn){$(id).onclick=async()=>{if(busy)return;busy=true;const fields=['rpc','manifest','echo','nexus','import'];for(const k of fields)$(k).disabled=true;$(id).disabled=true;try{await fn()}catch(e){status(e.message)}finally{busy=false;for(const k of fields)$(k).disabled=false;$(id).disabled=false;if(!result)reset()}}}
 $('import').onchange=async()=>{if(busy)return;reset();loaded=null;try{const f=$('import').files[0];if(!f||f.size>16384)throw Error('Memory package must be under 16 KiB');loaded=parsePackage(JSON.parse(await f.text()));for(const k of ['manifest','echo','nexus'])$(k).value=loaded[k];status('Package loaded. Recover to verify its claims against Solana.')}catch(e){status(e.message)}};
 for(const k of ['manifest','echo','nexus','rpc'])$(k).oninput=()=>{reset();if(k!=='rpc')loaded=null};
 run('probe',async()=>{status('Checking selected providers…');const rows=await reader().probe();status(rows.map(x=>'RPC '+x.provider+': '+(x.ok?'mainnet / finalized slot '+x.slot:'unavailable or wrong network')+' / '+x.ms+' ms').join('\n'))});

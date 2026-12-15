@@ -52,6 +52,7 @@ async function displayRecord(){
  const r=await readNexus(sig,readMemo);const a=recordCard(r);a.append(el('code','Record: '+r.signature),link('SOLANA TRANSACTION ↗','https://explorer.solana.com/tx/'+r.signature,true));
  if(r.kind==='project'){
   const m=await verifyProject(r,readMemo);a.append(el('p','Verified manifest signer / IG'+m.version+' / '+m.name),el('code','SHA-256: '+m.hash),link('RECOVER & VERIFY BYTES ↗',recoverURL(r.manifest)),link('OPEN SIGNAL ↗',signalURL(r.manifest)));
+  a.append(link('PHANTOM RECOVERY ↗','/phantom.html?manifest='+encodeURIComponent(r.manifest)+'&nexus='+encodeURIComponent(r.signature)+(r.echo?'&echo='+encodeURIComponent(r.echo):'')));
   if(r.echo)a.append(link('VERIFY ECHO HISTORY ↗','/echo.html?head='+encodeURIComponent(r.echo)+'#history'));
  }else if(r.kind==='collection'){
   const projects=await verifyCollection(r,readMemo);
