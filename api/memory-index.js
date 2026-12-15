@@ -22,7 +22,7 @@ export default async function handler(req,res) {
         AND (${category}='' OR category=${category}) AND (${owner}='' OR owner=${owner})
         AND (${before}='' OR created_at<COALESCE(NULLIF(${before},'')::timestamptz,'infinity'::timestamptz))
         ORDER BY created_at DESC,signature DESC LIMIT 50`;
-      return res.status(200).json({records,scope:'opt-in IG2 records verified at publication; reverify on recovery',next:records.length===50?records[49].created_at:null});
+      return res.status(200).json({records,scope:'opt-in IG2/IG3 records verified at publication; reverify on recovery',next:records.length===50?records[49].created_at:null});
     }
     const p=req.body;
     try {
@@ -41,7 +41,8 @@ export default async function handler(req,res) {
       if(!prev.length||prev[0].owner!==p.owner||prev[0].category!=='source') return res.status(400).json({error:'Previous source must belong to the same wallet'});
     }
     let r;
-    try {r=await verifyEngraving(p.signature);} catch {return res.status(422).json({error:'Finalized IG2 verification failed or archival RPC unavailable'});}
+    try {r=await verifyEngraving(p.signature);} catch {return res.status(422).json({error:'Finalized engraving verification failed or archival RPC unavailable'});}
+    if(r.data.length>16428)return res.status(422).json({error:'Public index currently supports 16,428 stored bytes; share the direct manifest recovery link instead'});
     if(r.payer!==p.owner) return res.status(403).json({error:'Only the engraving signer may publish'});
     if(r.flags.includes('e')&&p.category!=='artifact') return res.status(400).json({error:'Encrypted records can only be indexed as artifacts'});
     await sql`INSERT INTO engravings(signature,owner,digest,name,mime,flags,stored_bytes,category,previous)

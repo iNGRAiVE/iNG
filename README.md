@@ -95,3 +95,7 @@ Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network
 ## V3.2 / Beyond the Server
 
 [Ghost Forge](https://ingraive.tech/forge.html) · [V3.2 architecture and limits](docs/v3.2.md). Build a portable HTML artifact, preview it in isolation and hand it to Studio for wallet-authorized engraving.
+
+## Core V3 / release 3.3
+
+[Protocol and limits](docs/core-v3.md) · [Persistence Studio](https://ingraive.tech/studio.html). Indexed fragments, bounded parallel recovery and portable multi-file bundles. Legacy records remain readable.

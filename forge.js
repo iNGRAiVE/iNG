@@ -1,4 +1,5 @@
 // Build locally; the wallet and mainnet write remain in Persistence Studio.
+import {layout} from './lib/ig3.js';
 import {packProject,projectName,DRAFT_KEY} from './forge/pack.js';
 import {runIsolated} from './runtime/isolation.js';
 import {signatureOK} from './lib/publication.js';
@@ -10,7 +11,7 @@ const templates={
 };
 function pack(){return packProject({html:$('html').value,css:$('css').value,js:$('js').value})}
 let generation=0;
-async function measure(){const g=++generation;try{const p=pack();let stored=p.bytes;try{const b=new Blob([p.source]);const z=await new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();stored=Math.min(stored,z.byteLength)}catch{}if(g===generation)$('size').textContent=p.bytes+' / 16384 raw bytes · '+stored+' estimated stored bytes · '+(Math.ceil(stored/480)+1)+' estimated transactions (unencrypted)';}catch(e){if(g===generation)$('size').textContent=e.message}}
+async function measure(){const g=++generation;try{const p=pack();let stored=p.bytes;try{const b=new Blob([p.source]);const z=await new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();stored=Math.min(stored,z.byteLength)}catch{}if(g===generation)$('size').textContent=p.bytes+' / 65536 raw bytes · '+stored+' estimated stored bytes · '+layout(stored).total+' estimated transactions (unencrypted)';}catch(e){if(g===generation)$('size').textContent=e.message}}
 for(const id of ['html','css','js'])$(id).addEventListener('input',measure);
 function load(){const t=templates[$('template').value];for(const k of ['html','css','js'])$(k).value=t[k];$('frame').replaceChildren();measure()}
 $('load').onclick=()=>{if(confirm('Replace editor contents with this template?'))load()};load();

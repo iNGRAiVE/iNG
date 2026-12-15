@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       { limit: 100, commitment: 'finalized' },
     ]);
     const records = rows
-      .filter((x) => !x.err && typeof x.memo === 'string' && /IG[12]M\|/.test(x.memo))
+      .filter((x) => !x.err && typeof x.memo === 'string' && /IG[123]M\|/.test(x.memo))
       .map((x) => ({
         signature: x.signature,
         memo: x.memo.slice(0, 1000),

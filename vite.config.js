@@ -53,7 +53,7 @@ export default defineConfig({
         if (ctx.path !== '/index.html') return html;
         return html.replace(
           '</body>',
-          '<a href="/studio.html" style="position:fixed;bottom:24px;right:24px;z-index:1000;padding:14px 20px;background:#b8f89b;color:#071007;font:700 12px monospace;text-decoration:none;border:1px solid #b8f89b;box-shadow:0 0 24px #60a84344">OPEN STUDIO V2 ↗</a></body>',
+          '<a href="/studio.html" style="position:fixed;bottom:24px;right:24px;z-index:1000;padding:14px 20px;background:#b8f89b;color:#071007;font:700 12px monospace;text-decoration:none;border:1px solid #b8f89b;box-shadow:0 0 24px #60a84344">OPEN CORE V3 STUDIO ↗</a></body>',
         );
       },
     },

@@ -2,8 +2,10 @@
 // Prepare locally, ask for consent, then write linked transactions with the user's wallet.
 
 import { DRAFT_KEY } from './forge/pack.js';
-import { IG2, reconstructStored } from './lib/ig2.js';
-import { Connection, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
+import { IG2 } from './lib/ig2.js';
+import { IG3, layout, coreMemo, recoverCore } from './lib/ig3.js';
+import { BUNDLE_MIME, packBundle, showBundle } from './lib/bundle.js';
+import { Connection, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram } from '@solana/web3.js';
 import { Buffer } from 'buffer';
 const $ = (id) => document.getElementById(id),
   enc = new TextEncoder(),
@@ -15,7 +17,7 @@ const $ = (id) => document.getElementById(id),
   }),
   MEMO = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'),
   MAIN = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
-  LIMIT = IG2.rawLimit,
+  LIMIT = IG3.rawLimit,
   CHUNK = IG2.chunkBytes,
   KEY = 'ig2-resume-v1';
 let wallet,
@@ -54,7 +56,7 @@ function providerKey() {
   if (!wallet?.publicKey) throw Error('Connect wallet first');
   return new PublicKey(wallet.publicKey.toString());
 }
-async function transform(data, kind) {
+async function transform(data, kind, limit=LIMIT) {
   const C = kind === 'gzip' ? CompressionStream : DecompressionStream,
     reader = new Blob([data]).stream().pipeThrough(new C('gzip')).getReader();
   let chunks = [],
@@ -64,7 +66,7 @@ async function transform(data, kind) {
       const r = await reader.read();
       if (r.done) break;
       total += r.value.length;
-      if (total > LIMIT + 100) throw Error('Decoded data exceeds limit');
+      if (total > (kind==='gzip'?limit+100:limit)) throw Error('Decoded data exceeds limit');
       chunks.push(r.value);
     }
   } finally {
@@ -106,14 +108,15 @@ async function decrypt(data, pass) {
 function sync() {
   const k = $('kind').value;
   $('filebox').hidden = k !== 'file';
-  $('textbox').hidden = k === 'file';
+  $('bundlebox').hidden = k !== 'bundle';
+  $('textbox').hidden = k === 'file' || k === 'bundle';
   if (k === 'capsule') $('encrypt').checked = true;
   $('passbox').hidden = !$('encrypt').checked;
   plan = null;
   $('write').disabled = true;
 }
 for (const i of ['kind', 'encrypt']) $(i).addEventListener('change', sync);
-for (const i of ['file', 'name', 'content', 'compress', 'pass'])
+for (const i of ['file', 'bundle-files', 'bundle-name', 'name', 'content', 'compress', 'pass'])
   $(i).addEventListener('input', () => {
     plan = null;
     $('write').disabled = true;
@@ -155,9 +158,9 @@ bind(
   }
 })();
 function memoTx(payer, blockhash, memo) {
-  return new Transaction({ feePayer: payer, recentBlockhash: blockhash }).add(
-    new TransactionInstruction({ programId: MEMO, keys: [], data: Buffer.from(memo) }),
-  );
+  const tx=new Transaction({feePayer:payer,recentBlockhash:blockhash});
+  if(memo.startsWith('IG3'))tx.add(ComputeBudgetProgram.setComputeUnitLimit({units:800000}));
+  return tx.add(new TransactionInstruction({programId:MEMO,keys:[],data:Buffer.from(memo)}));
 }
 function manifest(p, prev) {
   return [
@@ -179,10 +182,14 @@ async function prepare() {
   const kind = $('kind').value;
   if (kind === 'file') {
     const f = $('file').files[0];
-    if (!f || f.size > LIMIT) throw Error('Choose a file up to 16 KiB');
+    if (!f || f.size > LIMIT) throw Error('Choose a file up to 64 KiB');
     data = new Uint8Array(await f.arrayBuffer());
     name = f.name;
     mime = f.type || 'application/octet-stream';
+  } else if(kind==='bundle') {
+    const files=Array.from($('bundle-files').files);if(!files.length||files.length>32||files.reduce((n,f)=>n+f.size,0)>LIMIT)throw Error('Choose 1–32 files within 64 KiB');
+    data=packBundle(await Promise.all(files.map(async f=>({path:f.webkitRelativePath||f.name,data:new Uint8Array(await f.arrayBuffer())}))));
+    name=($('bundle-name').value.trim()||'project').replace(/\.igbundle$/i,'')+'.igbundle';mime=BUNDLE_MIME;
   } else {
     name = $('name').value.trim() || kind;
     let s = $('content').value;
@@ -193,7 +200,7 @@ async function prepare() {
     mime = kind === 'identity' || kind === 'ghost' ? 'application/json' : kind === 'html' ? 'text/html' : 'text/plain';
     if (kind === 'html' && !/\.html?$/i.test(name)) name += '.html';
   }
-  if (!data.length || data.length > LIMIT) throw Error('Artifact must be 1–16384 bytes');
+  if (!data.length || data.length > LIMIT) throw Error('Artifact must be 1–65536 bytes');
   const original = data.length;
   name = Array.from(name).slice(0, 48).join('');
   if (enc.encode(name).length > 96) throw Error('Filename too long');
@@ -211,6 +218,7 @@ async function prepare() {
     flags += 'e';
   }
   const p = {
+    version:3, refs:[],
     data: b64(data),
     length: data.length,
     name,
@@ -223,11 +231,12 @@ async function prepare() {
     pending: null,
   };
   const block = await conn.getLatestBlockhash();
-  const sample = memoTx(payer, block.blockhash, manifest(p, '1'.repeat(88)));
+  const count=layout(data.length).total;
+  const sample = memoTx(payer, block.blockhash, coreMemo(p,data,count-1,Array(count-1).fill('1'.repeat(88))));
   sample.serialize({ requireAllSignatures: false, verifySignatures: false });
   const f = await conn.getFeeForMessage(sample.compileMessage());
   if (f.value === null) throw Error('Fee estimation unavailable');
-  p.fee = f.value * (Math.ceil(data.length / CHUNK) + 1);
+  p.fee = f.value * (layout(data.length).total);
   plan = p;
   $('write').disabled = false;
   out(
@@ -241,7 +250,7 @@ async function prepare() {
       '\nSHA-256: ' +
       p.hash +
       '\nTransactions: ' +
-      (Math.ceil(data.length / CHUNK) + 1) +
+      (layout(data.length).total) +
       '\nEstimated network fee: ' +
       p.fee / 1e9 +
       ' SOL (no service fee; may change)',
@@ -283,7 +292,7 @@ async function readMemo(signature) {
     commitment: 'finalized',
     maxSupportedTransactionVersion: 0,
   });
-  if (!t || !t.meta || t.meta.err) throw Error('Transaction unavailable or failed: ' + signature);
+  if (!t || !t.meta || t.meta.err || t.transaction.signatures?.[0]!==signature) throw Error('Transaction unavailable or failed: ' + signature);
   const payer = t.transaction.message.accountKeys[0];
   if (!payer?.signer) throw Error('Missing fee-payer signature');
   const m = t.transaction.message.instructions.filter((i) => i.programId?.equals(MEMO));
@@ -347,6 +356,7 @@ async function settle(p) {
   if (tx.payer !== p.payer || tx.memo !== q.memo)
     throw Error('Confirmed transaction differs from checkpoint');
   p.prev = q.signature;
+  if(p.version===3)p.refs.push(q.signature);
   p.next++;
   p.pending = null;
   save(p);
@@ -363,6 +373,9 @@ async function writeLocked(p) {
   const data = un64(p.data);
   if (data.length !== p.length || (await hash(data)) !== p.hash || data.length > LIMIT + 44)
     throw Error('Saved data integrity error');
+  if(p.version===3){await writeCore(p,data);return}
+  if(p.version!==undefined&&p.version!==2)throw Error('Unsupported checkpoint version');
+  if(data.length>IG2.storedLimit)throw Error('Legacy checkpoint exceeds IG2 bounds');
   const n = Math.ceil(p.length / CHUNK);
   if (!Number.isInteger(p.next) || p.next < 0 || p.next > n + 1) throw Error('Invalid checkpoint');
   save(p);
@@ -417,12 +430,13 @@ bind(
 // Keep the RPC/finality boundary here; the byte-level checks live in lib/ig2.js.
 async function recover(ref) {
   await mainnet();
-  return reconstructStored(ref, readMemo);
+  return recoverCore(ref, readMemo);
 }
 bind(
   'verify',
   async () => {
     download = null;
+    $('bundle-preview').replaceChildren();
     $('download').disabled = true;
     out('preview', '');
     out('verification', 'Reading finalized chunks…');
@@ -446,8 +460,9 @@ bind(
         throw Error('Stored hash verified; decryption failed. Check passphrase.');
       }
     }
-    if (r.flags.includes('g')) data = await transform(data, 'gunzip');
-    if (data.length > LIMIT) throw Error('Decoded data exceeds limit');
+    if (r.flags.includes('g')) data = await transform(data, 'gunzip', r.rawLimit);
+    if (data.length > r.rawLimit) throw Error('Decoded data exceeds limit');
+    if(r.mime===BUNDLE_MIME)showBundle($('bundle-preview'),data);
     download = { ...r, data };
     $('download').disabled = false;
     if (r.mime === 'application/json' || r.mime.startsWith('text/'))
@@ -509,3 +524,18 @@ if(new URLSearchParams(location.search).get('forge')==='1'){
   try{const d=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null');if(d&&typeof d.source==='string'&&enc.encode(d.source).length<=LIMIT){$('kind').value='html';$('name').value=String(d.name).slice(0,48);$('content').value=d.source;sync();sessionStorage.removeItem(DRAFT_KEY);out('estimate','Forge draft loaded. Prepare and estimate before signing.');}}catch{out('estimate','Forge draft unavailable; download and upload the HTML instead.')}
 }
 $('abandon').onclick=async()=>{if(busy)return;if(!navigator.locks){out('progress','Use a browser supporting Web Locks.');return}await navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true},lock=>{if(!lock){out('progress','Another tab is writing');return}const raw=localStorage.getItem(KEY);if(!raw)return;const p=JSON.parse(raw);if(confirm('Abandon local checkpoint? Confirmed transactions remain on Solana and fees are not refunded. Inspect pending signature first: '+(p.pending?.signature||'none'))){localStorage.removeItem(KEY);plan=null;$('write').disabled=true;out('progress','Local checkpoint abandoned. Existing chain transactions remain.')}})};
+
+// IG3 checkpoints include every finalized signature; index pages only reference approved fragments.
+async function writeCore(p,data){
+ const {total}=layout(data.length);
+ if(!Array.isArray(p.refs)||!Number.isInteger(p.next)||p.next<0||p.next>total||p.refs.length!==p.next||p.refs.some(x=>!sig(x))||new Set(p.refs).size!==p.refs.length||p.prev!==(p.refs.at(-1)||'-'))throw Error('Invalid Core V3 checkpoint');
+ // Check metadata and fee plan before submitting any record.
+ if(typeof p.name!=='string'||enc.encode(p.name).length>96||typeof p.mime!=='string'||enc.encode(p.mime).length>320||!['n','g','e','ge'].includes(p.flags))throw Error('Invalid checkpoint metadata');
+ if(!Number.isSafeInteger(p.fee)||p.fee<0)throw Error('Prepare a new fee estimate');
+ if(!confirm('Core V3: '+(total-p.next)+' remaining records. Estimated original network fee '+p.fee/1e9+' SOL. Each record requires wallet approval. Continue?'))throw Error('Write cancelled');
+ save(p);out('progress','CORE V3 / MAINNET\n');
+ if(p.pending){if(p.next>=total||p.pending.memo!==coreMemo(p,data,p.next,p.refs)||!sig(p.pending.signature))throw Error('Pending record mismatch');await settle(p)}
+ while(p.next<total){log('Record '+(p.next+1)+' / '+total+' — approve wallet');await send(p,coreMemo(p,data,p.next,p.refs))}
+ const verified=await recover(p.prev);if(verified.hash!==p.hash||verified.payer!==p.payer||verified.version!==3)throw Error('Post-write verification failed');
+ localStorage.removeItem(KEY);plan=null;$('write').disabled=true;$('ref').value=p.prev;log('VERIFIED IG3 MANIFEST: '+p.prev);$('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';$('publish-link').hidden=false;location.hash='recover';out('verification','Finalized and verified. Click Verify on chain to recover.');
+}

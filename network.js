@@ -1,6 +1,7 @@
 // The network joins discovery to independent browser recovery. Wallets only authorize listing.
 import { Buffer } from 'buffer';
-import { reconstructStored, storedHash } from './lib/ig2.js';
+import { recoverCore } from './lib/ig3.js';
+import { BUNDLE_MIME,showBundle } from './lib/bundle.js';
 import { publicationMessage, signatureOK } from './lib/publication.js';
 import { runIsolated } from './runtime/isolation.js';
 const $=id=>document.getElementById(id), enc=new TextEncoder(),dec=new TextDecoder();
@@ -41,7 +42,7 @@ async function search({append=false,owner=''}={}){
     const q=new URLSearchParams({q:$('query').value,category:$('filter').value,owner});
     if(append&&next)q.set('before',next);
     const r=await fetch('/api/memory-index?'+q),j=await r.json();if(!r.ok)throw Error(j.error||'Archive unavailable');if(version!==searchVersion)return;
-    if(!j.records.length&&!append)status('records','No indexed records found. Be the first to publish an eligible IG2 engraving.');
+    if(!j.records.length&&!append)status('records','No indexed records found. Be the first to publish an eligible IG2/IG3 engraving.');
     else for(const item of j.records)$('records').append(render(item));
     next=j.next;$('more').hidden=!next;$('more').onclick=()=>search({append:true,owner});
   }catch(e){if(version===searchVersion)status('records',e.message)}
@@ -71,9 +72,9 @@ async function readMemo(sig){
   if(!tx?.meta||tx.meta.err||!payer?.signer||tx.transaction.signatures?.[0]!==sig||memos?.length!==1||typeof memos[0].parsed!=='string')throw Error('Finalized Memo unavailable');
   return {payer:payer.pubkey,memo:memos[0].parsed};
 }
-async function gunzip(bytes){
+async function gunzip(bytes,limit){
   const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
-  let total=0;const parts=[];try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>16384)throw Error('Decoded data exceeds 16 KiB');parts.push(value)}}finally{await reader.cancel().catch(()=>{})}
+  let total=0;const parts=[];try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>limit)throw Error('Decoded data exceeds protocol limit');parts.push(value)}}finally{await reader.cancel().catch(()=>{})}
   return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
 function clearRecovery(){current=null;$('download').disabled=true;$('run').disabled=true;$('media').replaceChildren();$('runtime').replaceChildren();status('source-preview','');if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null}}
@@ -82,17 +83,18 @@ async function recover(){
   try{
     const reference=$('reference').value.trim();if(!signatureOK(reference))throw Error('Enter a valid IG2 manifest signature');
     status('proof','Reading finalized chain and verifying stored SHA-256…');await mainnet();
-    const r=await reconstructStored(reference,readMemo);
+    const r=await recoverCore(reference,readMemo);
     status('proof','VERIFIED STORED SHA-256: '+r.hash+'\nWALLET: '+r.payer+'\nNAME: '+r.name+'\nENCODING: '+r.flags);
     if(r.flags.includes('e')){status('proof',$('proof').textContent+'\nEncrypted: open Studio to decrypt locally.');return}
-    const data=r.flags.includes('g')?await gunzip(r.data):r.data;
-    if(data.length>16384)throw Error('Recovered data exceeds limit');
+    const data=r.flags.includes('g')?await gunzip(r.data,r.rawLimit):r.data;
+    if(data.length>r.rawLimit)throw Error('Recovered data exceeds limit');
+    if(r.mime===BUNDLE_MIME)showBundle($('media'),data);
     current={...r,data};$('download').disabled=false;
     const mime=r.mime.toLowerCase().split(';')[0].trim();
     const images=['image/png','image/jpeg','image/gif','image/webp'],audio=['audio/wav','audio/mpeg','audio/ogg','audio/webm'],video=['video/mp4','video/webm'];
     const tag=images.includes(mime)?'img':audio.includes(mime)?'audio':video.includes(mime)?'video':'';
     if(tag){objectUrl=URL.createObjectURL(new Blob([data],{type:mime}));const el=document.createElement(tag);el.src=objectUrl;if(tag==='img')el.alt=r.name;else el.controls=true;$('media').append(el)}
-    const isHtml=mime==='text/html'||/\.html?$/i.test(r.name);
+    const isHtml=r.mime!==BUNDLE_MIME&&(mime==='text/html'||/\.html?$/i.test(r.name));
     if(isHtml||mime.startsWith('text/')||mime==='application/json'||/\.(js|css|json|md|txt)$/i.test(r.name))status('source-preview',dec.decode(data));
     $('run').disabled=!isHtml;
   }catch(e){status('proof',e.message)}finally{busy=false;$('recover').disabled=false}
