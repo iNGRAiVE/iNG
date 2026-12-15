@@ -30,3 +30,7 @@
 header,footer,.left-hud,.thought,.map-mini{z-index:3}.chapter-title,#flash{z-index:4}.vignette{opacity:.65}
 @media(max-width:800px){.hero-figure{height:min(52vh,78vw);left:57%;top:54%}.thought{z-index:4}}
 @media(prefers-reduced-motion:reduce){.hero-figure img{will-change:auto}}
+
+/* Liminal Streets: keep the world dominant, with dialogue at the edge of the view. */
+.vignette{opacity:.38}.thought{top:auto;bottom:76px;left:50%;width:min(530px,40vw);padding:12px 16px;background:#07130ee8}.thought:after{display:none}.thought p{font:17px/1.35 Georgia,serif}.thought.entity-speech{border-color:#9adfc4}.thought.entity-speech span{color:#a9e8d2}.left-hud{width:240px}.map-mini{width:205px}.hero-figure{height:20vh}.hero-figure img{filter:brightness(1.18) drop-shadow(0 0 5px #aaff6866)}.chapter-title{top:21%;font-size:clamp(20px,3vw,40px)}
+@media(max-width:800px){.thought{top:64px;bottom:auto;width:min(440px,92vw);left:50%;padding:10px 13px}.thought p{font-size:14px}.left-hud{width:min(210px,calc(100vw - 24px));top:160px}.map-mini{width:120px}.hero-figure{height:20vh}}@media(max-height:420px){.thought{display:block;top:48px;left:50%;bottom:auto;width:40vw}.thought p{font-size:12px}.left-hud{top:50px;width:190px}}

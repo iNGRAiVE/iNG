@@ -4,3 +4,6 @@ The Vite entry uses Three.js 0.170.0, procedural city geometry, instanced facade
 Run npm test or node --test test/roam.test.js for graph and movement tests.
 ## 2.1 — visibility and city framing
 The character is displayed using a native HTML image with explicit dimensions and a projected world position, not a custom WebGL texture shader. Camera defaults use a wide avenue shot with reduced fog, increased facade contrast and tower-footprint avoidance during rotation. The character remains an illustrated 2.5D asset, not a rigged 3D model.
+
+## 2.2 — Liminal Streets
+Wider streets and crosswalks, brighter facades, sparser gateways and a street-level follow camera. The ghost is still illustrated 2.5D but now has perspective-scaled screen projection. Six visible guide types and a distant signal initiate two-stage encounters; their directions determine the next waypoint route. Dialogue and guide behavior are authored, not live LLM calls. The journey remains automatic with pause, speed and manual continue controls.
