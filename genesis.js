@@ -49,11 +49,11 @@ async function sign(phase){
  if(!final)throw Error('Finality not established. Check journal and explorer; do not retry blindly.');
  save({...entry,status:'FINALIZED'});if(phase==='config'){plan.configSig=sig;out('status','CONFIG FINALIZED: '+sig+'\nSimulate pool creation next.');$('pool').disabled=false;return}
  plan.poolSig=sig;const state=await json('/api/genesis?mint='+entry.mint);if(!state.found||state.pool!==entry.pool||state.creator!==payer.toBase58()||state.config!==entry.config)throw Error('Pool transaction finalized, but live state does not match. Inspect journal.');
- const terminalLink=document.querySelector('#trade a');if(terminalLink)terminalLink.href='/terminal.html?mint='+entry.mint;
+ const terminalLink=document.getElementById('trade');if(terminalLink)terminalLink.href='/terminal.html?mint='+entry.mint;
  receipt={schema:'ingraive/genesis-v1',network:'solana-mainnet',creator:payer.toBase58(),mint:entry.mint,pool:entry.pool,config:entry.config,configSignature:plan.configSig,poolSignature:sig,parameters:plan.launch,projectStatement:plan.statement,origin:plan.origin,artifact:plan.artifact,claim:'Creator-authored; no legal ownership, backing, authenticity or investment guarantee.'};
  out('receipt',JSON.stringify(receipt,null,2));out('status','POOL FINALIZED: '+sig+'\nMint '+entry.mint);$('download').disabled=$('engrave').disabled=false;$('lookup').value=entry.mint;out('readout',JSON.stringify(state,null,2));$('trade').hidden=false;
 }
 for(const phase of ['config','pool']){run(phase,'simulation',async()=>{try{await simulate(phase)}catch(e){$(phase).disabled=false;throw e}});run(phase==='config'?'signConfig':'signPool','status',()=>sign(phase))}
-run('read','readout',async()=>{const mint=key($('lookup').value.trim());$('trade').hidden=true;const s=await json('/api/genesis?mint='+mint);out('readout',JSON.stringify(s,null,2));$('trade').hidden=!s.found});
+run('read','readout',async()=>{const mint=key($('lookup').value.trim());$('trade').hidden=true;const s=await json('/api/genesis?mint='+mint);out('readout',JSON.stringify(s,null,2));$('trade').href='/terminal.html?mint='+mint;$('trade').hidden=!s.found});
 run('download','receipt',()=>{if(!receipt)return;const u=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='genesis-'+receipt.mint+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
 run('engrave','receipt',()=>{if(!receipt)return;sessionStorage.setItem(ORIGIN_DRAFT,JSON.stringify(receipt,null,2));location.href='/studio.html?genesis=1#create'});
