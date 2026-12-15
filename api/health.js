@@ -36,7 +36,8 @@ export default async function handler(req, res) {
   res
     .status(mainnet ? 200 : 503)
     .json({
-      release: '3.6.0-phantom',
+      release: 'artifact-1.0',
+      artifactSchema: 'ingraive/artifact-v1',
       rawLimit: 65536,
       protocols: ['IG1','IG2','IG3'],
       mainnetRpcVerified: mainnet,

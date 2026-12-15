@@ -1,6 +1,7 @@
 // Persistence Studio is our workspace for smaller files, messages and encrypted memories.
 // Prepare locally, ask for consent, then write linked transactions with the user's wallet.
 
+import { DRAFT as ARTIFACT_DRAFT, parsePassport, passportJSON } from './lib/artifact.js';
 import { DRAFT_KEY } from './forge/pack.js';
 import { IG2 } from './lib/ig2.js';
 import { IG3, layout, coreMemo, recoverCore } from './lib/ig3.js';
@@ -196,8 +197,9 @@ async function prepare() {
     if (!s.trim()) throw Error('Enter content');
     if (kind === 'identity' || kind === 'ghost')
       s = JSON.stringify({ schema: 'ig2/' + kind, author: payer.toString(), name, content: s });
+    if(kind==='artifact'){s=passportJSON(parsePassport(s));name='artifact-'+parsePassport(s).id.slice(0,16)+'.json';}
     data = enc.encode(s);
-    mime = kind === 'identity' || kind === 'ghost' ? 'application/json' : kind === 'html' ? 'text/html' : 'text/plain';
+    mime = kind === 'identity' || kind === 'ghost' || kind === 'artifact' ? 'application/json' : kind === 'html' ? 'text/html' : 'text/plain';
     if (kind === 'html' && !/\.html?$/i.test(name)) name += '.html';
   }
   if (!data.length || data.length > LIMIT) throw Error('Artifact must be 1–65536 bytes');
@@ -543,5 +545,7 @@ async function writeCore(p,data){
  localStorage.removeItem(KEY);plan=null;$('write').disabled=true;$('ref').value=p.prev;log('VERIFIED IG3 MANIFEST: '+p.prev);$('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';$('publish-link').hidden=false;$('echo-link').href='/echo.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('echo-link').hidden=false;$('nexus-link').href='/nexus.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('nexus-link').hidden=false;$('phantom-link').href='/phantom.html?manifest='+encodeURIComponent(p.prev);$('phantom-link').hidden=false;location.hash='recover';out('verification','Finalized and verified. Click Verify on chain to recover.');
 }
 
+// ARTIFACT handoff is a local draft; no wallet request until the user prepares.
+if(new URLSearchParams(location.search).get('artifact')==='1'){try{const s=sessionStorage.getItem(ARTIFACT_DRAFT);const p=parsePassport(s);$('kind').value='artifact';$('name').value='artifact-'+p.id.slice(0,16)+'.json';$('content').value=passportJSON(p);$('consent').checked=false;sync();sessionStorage.removeItem(ARTIFACT_DRAFT);out('estimate','ARTIFACT draft loaded. Review the public record, then prepare and estimate. No transaction has been sent.');}catch{out('estimate','ARTIFACT draft unavailable. Download the JSON and upload it manually.')}}
 // ECHO links load a manifest only. Recovery remains an explicit user action.
 const echoRef=new URLSearchParams(location.search).get('ref');if(sig(echoRef)){$('ref').value=echoRef;location.hash='recover'}
