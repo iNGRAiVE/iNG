@@ -34,13 +34,13 @@ async function directOrder(b){
  const mi=await c.getAccountInfo(pk(mint),'finalized');if(!mi?.owner.equals(TOKEN_PROGRAM_ID))throw Error('Direct execution supports standard SPL mints only');
  const slot=await c.getSlot('confirmed'),time=cfg.activationType===1?await c.getBlockTime(slot):slot;if(!Number.isSafeInteger(time))throw Error('Chain clock unavailable');
  const amountIn=new BN(o.amount),swapBaseForQuote=o.inputMint!==SOL;
- const q=await client.pool.swapQuote({virtualPool:v,config:cfg,swapBaseForQuote,amountIn,slippageBps:o.slippageBps,hasReferral:false,currentPoint:new BN(time),eligibleForFirstSwapWithMinFee:false,...await getSwapQuoteTransferFees(c,cfg,{baseMint:pk(mint)})});
- if(!q.actualInputAmount?.eq(amountIn))throw Error('Direct quote would not fill the entire input');
+ const q=await client.pool.swapQuote2({swapMode:0,virtualPool:v,config:cfg,swapBaseForQuote,amountIn,slippageBps:o.slippageBps,hasReferral:false,currentPoint:new BN(time),eligibleForFirstSwapWithMinFee:false,...await getSwapQuoteTransferFees(c,cfg,{baseMint:pk(mint)})});
+ const gross=q.includedTransferFeeAmountIn??q.includedFeeInputAmount??q.actualInputAmount;if(!gross?.eq(amountIn)||q.amountLeft&&!q.amountLeft.isZero())throw Error('Direct quote would not fill the entire input (gross '+String(gross??'unknown')+', requested '+amountIn.toString()+')');
  const {out,min}=checkOrder({inputMint:o.inputMint,outputMint:o.outputMint,inAmount:o.amount,outAmount:q.outputAmount.toString(),otherAmountThreshold:q.minimumAmountOut.toString(),routePlan:[{}]},o);
  const result={inputMint:o.inputMint,outputMint:o.outputMint,inAmount:o.amount,outAmount:out,minimumOut:min,router:'Meteora DBC direct',route:[{label:'Meteora DBC / '+p.publicKey.toBase58(),percent:100}],priceImpactPct:null,feeBps:null,signatureFeeLamports:null,prioritizationFeeLamports:null,rentFeeLamports:null,tradeFeeBaseUnits:q.tradingFee?.toString()??null,protocolFeeBaseUnits:q.protocolFee?.toString()??null,quotedAt:now(),execution:false};
  if(!o.taker)return result;
  if(!process.env.JUPITER_API_KEY)throw Error('Order authorization unavailable in this environment');
- const tx=await client.pool.swap({owner:pk(o.taker),pool:p.publicKey,amountIn,minimumAmountOut:q.minimumAmountOut,swapBaseForQuote,referralTokenAccount:null});
+ const tx=await client.pool.swap2({swapMode:0,owner:pk(o.taker),pool:p.publicKey,amountIn,minimumAmountOut:q.minimumAmountOut,swapBaseForQuote,referralTokenAccount:null});
  const allow=new Set(['dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN','11111111111111111111111111111111','TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL','ComputeBudget111111111111111111111111111111']);
  if(!tx.instructions.some(i=>i.programId.toBase58()==='dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN'&&i.keys.some(k=>k.pubkey.equals(p.publicKey)))||tx.instructions.some(i=>!allow.has(i.programId.toBase58())))throw Error('Unexpected direct swap instruction');
  const bh=await c.getLatestBlockhash('confirmed'),msg=new TransactionMessage({payerKey:pk(o.taker),recentBlockhash:bh.blockhash,instructions:tx.instructions}).compileToV0Message(),unsigned=new VersionedTransaction(msg),raw=Buffer.from(unsigned.serialize()).toString('base64');
