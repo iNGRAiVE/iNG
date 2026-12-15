@@ -351,12 +351,13 @@ async function settle(p) {
   p.pending = null;
   save(p);
 }
-async function write(p) {
+async function write(p, resume = false) {
   if (!navigator.locks) throw Error('Use a browser supporting Web Locks for safe mainnet writes');
-  return navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true}, async lock=>{if(!lock)throw Error('Another tab is writing');const saved=localStorage.getItem(KEY);if(saved&&JSON.parse(saved).hash!==p.hash)throw Error('Another checkpoint exists');return writeLocked(saved?JSON.parse(saved):p)});
+  return navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true}, async lock=>{if(!lock)throw Error('Another tab is writing');const saved=localStorage.getItem(KEY);if(resume){if(!saved)throw Error('Checkpoint no longer exists');const latest=JSON.parse(saved);if(latest.hash!==p.hash||latest.payer!==p.payer)throw Error('Checkpoint changed; inspect and resume again');return writeLocked(latest)}if(saved)throw Error('Another checkpoint exists; resume first');return writeLocked(p)});
 }
 async function writeLocked(p) {
   if (!$('consent').checked) throw Error('Confirm mainnet consent');
+  await mainnet();
   if (!wallet?.publicKey) await connect();
   if (providerKey().toString() !== p.payer) throw Error('Use original wallet');
   const data = un64(p.data);
@@ -367,6 +368,8 @@ async function writeLocked(p) {
   save(p);
   out('progress', 'Writing finalized mainnet records…\n');
   if (p.pending) {
+    const expected = p.next < n ? ['IG2C', p.next, p.prev, b64(data.slice(p.next * CHUNK, (p.next + 1) * CHUNK))].join('|') : p.next === n ? manifest(p,p.prev) : null;
+    if (p.pending.memo !== expected || !sig(p.pending.signature)) throw Error('Pending checkpoint does not match the next planned record');
     log('Checking pending signature ' + p.pending.signature);
     await settle(p);
   }
@@ -407,7 +410,7 @@ bind(
   async () => {
     const s = localStorage.getItem(KEY);
     if (!s) throw Error('No saved write in this browser');
-    await write(JSON.parse(s));
+    await write(JSON.parse(s), true);
   },
   'progress',
 );
