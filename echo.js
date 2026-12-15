@@ -22,6 +22,7 @@ async function trace(){history=null;$('share').disabled=true;$('append').disable
 function base58(bytes){const a='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';let n=0n;for(const b of bytes)n=n*256n+BigInt(b);let s='';while(n){s=a[Number(n%58n)]+s;n/=58n}for(const b of bytes){if(b!==0)break;s='1'+s}return s}
 async function publish(){
  if(!$('consent').checked)throw Error('Confirm mainnet consent');
+ $('pending-link').hidden=true;
  const manifest=$('manifest').value.trim(),previous=$('previous').value.trim()||'-',label=$('label').value.trim(),memo=revisionMemo(previous,manifest,label);
  if(!navigator.locks)throw Error('Use a browser supporting Web Locks');
  await navigator.locks.request('ingraive-mainnet-write',{ifAvailable:true},async lock=>{
@@ -36,9 +37,11 @@ async function publish(){
  const fee=(await conn.getFeeForMessage(tx.compileMessage(),'finalized')).value;if(!Number.isSafeInteger(fee)||fee<0)throw Error('Fee estimate unavailable');
  if(!confirm('Publish public ECHO revision '+label+'? Estimated network fee: '+fee/1e9+' SOL. Manifest and previous revision are immutable.'))throw Error('Publication cancelled');
  if(wallet.publicKey?.toString()!==owner)throw Error('Wallet changed');
+ const expectedMessage=Buffer.from(tx.serializeMessage());
  const signed=await wallet.signTransaction(tx);
- if(!signed.verifySignatures()||!Buffer.from(signed.serializeMessage()).equals(Buffer.from(tx.serializeMessage()))||!signed.signature)throw Error('Wallet returned an unexpected transaction');
+ if(!signed.verifySignatures()||!Buffer.from(signed.serializeMessage()).equals(expectedMessage)||!signed.signature)throw Error('Wallet returned an unexpected transaction');
  const signature=base58(signed.signature),raw=Buffer.from(signed.serialize()).toString('base64');
+ if(!signatureOK(signature))throw Error('Invalid signed transaction signature');
  const simulation=await rpc('simulateTransaction',[raw,{encoding:'base64',sigVerify:true,commitment:'confirmed'}]);
  if(!simulation?.value||simulation.value.err)throw Error('Revision simulation failed');
  $('pending-link').href='https://explorer.solana.com/tx/'+signature;$('pending-link').hidden=false;$('head').value=signature;
