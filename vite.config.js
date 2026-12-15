@@ -40,7 +40,7 @@ export default defineConfig({
       name: 'studio-entry-and-social-and-token',
       transformIndexHtml(html, ctx) {
         html = html
-          .replace('</nav>', '<a href="/network.html">MEMORY NETWORK</a><a href="/forge.html">GHOST//FORGE</a><a href="/echo.html">ECHO_</a><a href="/nexus.html">NEXUS_</a><a href="/phantom.html">PHANTOM_</a>' + social + '</nav>')
+          .replace('</nav>', '<a href="/network.html">MEMORY NETWORK</a><a href="/forge.html">GHOST//FORGE</a><a href="/echo.html">ECHO_</a><a href="/nexus.html">NEXUS_</a><a href="/phantom.html">PHANTOM_</a><a href="/roam.html">ROAM_</a>' + social + '</nav>')
           .replace(
             '</footer>',
             '<span style="display:inline-block;margin-inline:12px">' + social + '</span></footer>',
