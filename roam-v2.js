@@ -6,7 +6,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {nodes,chapters,neighbors,route,moveAlong,STEP} from './roam-story.js';
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer;try{renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,alpha:false,powerPreference:'high-performance'})}catch(err){const old=$('world'),fresh=old.cloneNode();old.replaceWith(fresh);$('notice').textContent='WEBGL UNAVAILABLE · COMPATIBILITY MODE';$('advance').hidden=true;document.querySelector('[data-panel="chapters"]').hidden=true;await import(/* @vite-ignore */ '/roam.js');}
+let renderer;try{renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,alpha:false,powerPreference:'high-performance'})}catch(err){const old=$('world'),fresh=old.cloneNode();old.replaceWith(fresh);$('notice').textContent='WEBGL UNAVAILABLE · COMPATIBILITY MODE';$('advance').hidden=true;document.querySelector('[data-panel="chapters"]').hidden=true;const legacy=document.createElement('script');legacy.type='module';legacy.src='/roam.js';document.body.append(legacy);}
 if(renderer)boot();
 function boot(){
 const scene=new T.Scene();scene.background=new T.Color(0x030805);scene.fog=new T.FogExp2(0x07180c,.013);const camera=new T.PerspectiveCamera(51,innerWidth/innerHeight,.1,400);
