@@ -1,0 +1,3 @@
+# GHOSTWORLD V5.3 | ORACLE_
+
+Read-only conversational intelligence for finalized Solana observations. /oracle.html calls /api/oracle. Token/creator/liquidity requests reuse SENTINEL and TERMINAL; custody uses AEGIS; wallet requests retrieve eight recent finalized signatures; history uses stored SENTINEL observations. Network status uses the existing network endpoint. Vercel AI Gateway GPT-5 mini interprets bounded evidence via OIDC or existing AI_GATEWAY_API_KEY. Failure returns evidence without invented interpretation. Neon-backed hourly quota limits requests; optional local conversation storage is device-specific, not cloud memory. No autonomous trades, custody writes, continuous monitoring, or attribution claims.
