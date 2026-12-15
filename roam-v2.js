@@ -3,26 +3,28 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ART_HEIGHT,FIGURE_CENTER,cameraPresets,cameraPosition,segmentClear} from './roam-lens.js';
+import {FIGURE_CENTER,cameraPresets,cameraPosition,segmentClear} from './roam-lens.js';
 import {nodes,chapters,neighbors,route,moveAlong,STEP,encounters,guidedRoute} from './roam-story.js';
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer;try{renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,alpha:false,powerPreference:'high-performance'})}catch(err){const old=$('world'),fresh=old.cloneNode();old.replaceWith(fresh);$('notice').textContent='WEBGL UNAVAILABLE · COMPATIBILITY MODE';$('hero-figure').hidden=true;$('camera-settings').hidden=true;$('advance').hidden=true;document.querySelector('[data-panel="chapters"]').hidden=true;const legacy=document.createElement('script');legacy.type='module';legacy.src='/roam.js';document.body.append(legacy);}
 if(renderer)boot();
 function boot(){
-const scene=new T.Scene();scene.background=new T.Color(0x25282f);scene.fog=new T.FogExp2(0x25282f,.006);const camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,450);
-renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.3:1.7));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
+const scene=new T.Scene();scene.background=new T.Color(0x45475e);scene.fog=new T.FogExp2(0x45475e,.007);const camera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,450);
+renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.3:1.7));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.65,.42,.82);composer.addPass(bloom);composer.addPass(new OutputPass());
-const hemi=new T.HemisphereLight(0xc8c9df,0x39373f,1.65);scene.add(hemi);const light=new T.DirectionalLight(0xd5d4eb,1.9);light.position.set(40,80,-30);scene.add(light);
+const hemi=new T.HemisphereLight(0xd3d1ef,0x5c5067,1.35);scene.add(hemi);const light=new T.DirectionalLight(0xffe3c8,2.1);light.position.set(8,15,10);light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.1,far:40});light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.025;light.shadow.bias=-.00025;scene.add(light,light.target);const rim=new T.DirectionalLight(0xa4b9ff,1.1);rim.position.set(-10,8,-12);scene.add(rim);
+const cityRamp=new T.DataTexture(new Uint8Array([92,153,210,255]),4,1,T.RedFormat);cityRamp.minFilter=cityRamp.magFilter=T.NearestFilter;cityRamp.needsUpdate=true;
+const sky=new T.Mesh(new T.SphereGeometry(390,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{},vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vDir;void main(){float h=normalize(vDir).y;vec3 c=mix(vec3(.37,.32,.42),vec3(.095,.13,.25),smoothstep(-.03,.65,h));c=mix(vec3(.24,.25,.35),c,smoothstep(-.25,.02,h));gl_FragColor=vec4(c,1.); #include <colorspace_fragment>\n}'.replace('; #include',';\n#include')}));sky.renderOrder=-100;scene.add(sky);
 let seed=439;const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-const box=new T.BoxGeometry(1,1,1),obj=new T.Object3D(),buildingMat=new T.MeshStandardMaterial({color:0x35383f,roughness:.9,metalness:.06,flatShading:true}),darkMat=new T.MeshStandardMaterial({color:0x17191e,roughness:.95,metalness:.03}),trimMat=new T.MeshStandardMaterial({color:0x464952,roughness:.88,metalness:.08}),glassMat=new T.MeshStandardMaterial({color:0x252b32,roughness:.78,metalness:.12}),neon=new T.MeshBasicMaterial({color:new T.Color().setRGB(.48,.75,.26),toneMapped:false}),dimNeon=new T.MeshBasicMaterial({color:0x56664b}),groundMat=new T.MeshStandardMaterial({color:0x3a3c43,roughness:1,metalness:0});
-function mesh(geo,mat,x,y,z,sx=1,sy=1,sz=1,parent=scene){let m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
+const box=new T.BoxGeometry(1,1,1),obj=new T.Object3D(),buildingMat=new T.MeshToonMaterial({color:0x56586b,gradientMap:cityRamp}),darkMat=new T.MeshToonMaterial({color:0x282631,gradientMap:cityRamp}),trimMat=new T.MeshToonMaterial({color:0x656579,gradientMap:cityRamp}),glassMat=new T.MeshStandardMaterial({color:0x383e59,roughness:.82,metalness:.05}),neon=new T.MeshBasicMaterial({color:new T.Color().setRGB(.48,.75,.26),toneMapped:false}),dimNeon=new T.MeshBasicMaterial({color:0x56664b}),groundMat=new T.MeshStandardMaterial({color:0x464554,roughness:1,metalness:0});
+function mesh(geo,mat,x,y,z,sx=1,sy=1,sz=1,parent=scene){let m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.receiveShadow=true;parent.add(m);return m}
 // Matte, finely textured asphalt. No planar mirror, metalness or specular road highlights.
 const asphalt=document.createElement('canvas');asphalt.width=asphalt.height=256;const ag=asphalt.getContext('2d'),pix=ag.createImageData(256,256);for(let y=0;y<256;y++)for(let x=0;x<256;x++){let k=(y*256+x)*4;let v=170+Math.floor(rng()*43)+Math.sin(x*.16)*4+Math.cos(y*.13)*4;pix.data[k]=v;pix.data[k+1]=v;pix.data[k+2]=v+3;pix.data[k+3]=255}ag.putImageData(pix,0,0);const asphaltTex=new T.CanvasTexture(asphalt);asphaltTex.colorSpace=T.SRGBColorSpace;asphaltTex.wrapS=asphaltTex.wrapT=T.RepeatWrapping;asphaltTex.repeat.set(100,100);asphaltTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());groundMat.map=asphaltTex;groundMat.needsUpdate=true;
 const ground=mesh(new T.PlaneGeometry(300,300),groundMat,0,-.06,0);ground.rotation.x=-Math.PI/2;
 const grid=new T.GridHelper(300,100,0x2e5538,0x1e3228);grid.position.y=.035;grid.material.transparent=true;grid.material.opacity=.07;scene.add(grid);
 // Soft neutral character fill light, not a glowing floor effect.
-const glowLight=new T.PointLight(0xd0c9ed,1.1,4,2);scene.add(glowLight);
+const glowLight=new T.PointLight(0xd0c9ed,.30,4,2);scene.add(glowLight);
 
 const blocks=[],windows=[],edges=[],roadGlow=[],buildingBounds=[],details=[],lamps=[];
 function add(arr,x,y,z,sx,sy,sz){arr.push([x,y,z,sx,sy,sz])}
@@ -42,8 +44,8 @@ for(let zi=-4;zi<4;zi++)for(let xi=-4;xi<4;xi++){
  for(let y=9;y<h;y+=14){add(edges,x,y,z-d/2-.16,w*.94,.14,.16);add(edges,x+w/2+.16,y,z,.16,.14,d*.94)}
  if(rng()>.64){mesh(box,trimMat,x,h+15,z,.35,12,.35);mesh(box,neon,x,h+21,z,.28,.9,.28)}
 }
-function instances(arr,mat){let m=new T.InstancedMesh(box,mat,arr.length);arr.forEach((v,i)=>{obj.position.set(v[0],v[1],v[2]);obj.scale.set(v[3],v[4],v[5]);obj.rotation.set(0,0,0);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)});scene.add(m);return m}
-instances(blocks,buildingMat);instances(details,trimMat);const win=instances(windows,new T.MeshBasicMaterial({color:0x8aa666}));instances(edges,dimNeon);
+function instances(arr,mat){let m=new T.InstancedMesh(box,mat,arr.length);arr.forEach((v,i)=>{obj.position.set(v[0],v[1],v[2]);obj.scale.set(v[3],v[4],v[5]);obj.rotation.set(0,0,0);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)});m.receiveShadow=true;scene.add(m);return m}
+instances(blocks,buildingMat);instances(details,trimMat);const win=instances(windows,new T.MeshBasicMaterial({color:0x8aa666}));instances(edges,dimNeon);for(let i=0;i<windows.length;i++){let v=.72+.28*(.5+.5*Math.sin(i*12.9898));win.setColorAt(i,new T.Color().setRGB(v,v*.93,Math.min(1,v*1.2)))}if(win.instanceColor)win.instanceColor.needsUpdate=true;
 for(let i=-3;i<=3;i++){let x=i*STEP;mesh(box,groundMat,x,0,0,12,.03,220);mesh(box,groundMat,0,0,x,220,.03,12);for(let side of [-1,1]){add(roadGlow,x+side*5.6,.04,0,.075,.05,220);add(roadGlow,0,.04,x+side*5.6,220,.05,.075)}for(let j=-100;j<100;j+=5){add(roadGlow,x,.04,j,.08,.03,1.6);add(roadGlow,j,.04,x,1.6,.03,.08)}}
 // Liminal intersections: pedestrian stripes, low curbs and faint roadway reflections.
 const crossings=[],curbs=[],reflections=[];
@@ -97,19 +99,107 @@ function showTrail(start,waypoints){while(trail.children.length)trail.remove(tra
 const shards=[];for(let i=0;i<12;i++){const m=mesh(new T.OctahedronGeometry(.3+rng()*.8),new T.MeshBasicMaterial({color:0x697267,wireframe:true,transparent:true,opacity:.10}), (rng()-.5)*160,3+rng()*25,(rng()-.5)*160);m.rotation.set(rng()*3,rng()*3,rng()*3);shards.push({m,y:m.position.y,p:rng()*6})}
 const rainN=1600,rainPos=new Float32Array(rainN*6);for(let i=0;i<rainN;i++){let x=(rng()-.5)*110,y=rng()*80,z=(rng()-.5)*110;rainPos.set([x,y,z,x,y-1-rng()*4,z],i*6)}const rainG=new T.BufferGeometry();rainG.setAttribute('position',new T.BufferAttribute(rainPos,3));const rainObj=new T.LineSegments(rainG,new T.LineBasicMaterial({color:0xb9bdc9,transparent:true,opacity:.13,depthWrite:false,blending:T.AdditiveBlending}));scene.add(rainObj);
 const codeCanvas=document.createElement('canvas');codeCanvas.width=128;codeCanvas.height=1024;const cg=codeCanvas.getContext('2d');cg.clearRect(0,0,128,1024);cg.font='23px monospace';cg.textAlign='center';for(let x of [16,48,80,112])for(let y=0;y<1024;y+=25){cg.fillStyle='rgba(160,255,100,'+(.16+rng()*.68)+')';cg.fillText(rng()>.5?'1':'0',x,y)}let ct=new T.CanvasTexture(codeCanvas);ct.colorSpace=T.SRGBColorSpace;ct.wrapT=T.RepeatWrapping;const codeMat=new T.MeshBasicMaterial({map:ct,transparent:true,opacity:.46,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});for(let i=0;i<22;i++){let o=mesh(new T.PlaneGeometry(3,42),codeMat,(rng()-.5)*116,22,(rng()-.5)*116);o.rotation.y=i%2?Math.PI/2:0}
-// The foreground character is an ordinary browser image, projected from a real world anchor.
+
+ // ROAM 2.5: original dimensional character, local +Z is forward.
 const ghost={position:new T.Vector3()};
-const hero=$('hero-figure'),heroArt=$('hero-art'),heroShadow=$('hero-shadow');
-const projected=new T.Vector3();
-// Native SVG decoding first, then a canvas-backed world-space sprite. Retain the HTML fallback.
-// Full-resolution, transparent anime art on a depth-tested deformable world-space plane.
-// CPU vertex motion keeps the face stable and gently moves the hair and trailing fabric.
-let spriteReady=false;const spriteMat=new T.MeshBasicMaterial({transparent:true,alphaTest:.018,depthTest:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,color:0xffffff});
-const heroGeo=new T.PlaneGeometry(ART_HEIGHT*1024/1536,ART_HEIGHT,30,44),heroVerts=heroGeo.attributes.position,heroBase=heroVerts.array.slice();
-const sprite=new T.Mesh(heroGeo,spriteMat);sprite.visible=false;scene.add(sprite);sprite.renderOrder=4;heroGeo.computeBoundingSphere();sprite.frustumCulled=false;
-function loadWorldHero(){if(!heroArt.naturalWidth)return;try{let c=document.createElement('canvas');c.width=heroArt.naturalWidth;c.height=heroArt.naturalHeight;let g=c.getContext('2d');g.drawImage(heroArt,0,0);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(spriteMat.map)spriteMat.map.dispose();spriteMat.map=tex;spriteMat.needsUpdate=true;spriteReady=true;sprite.visible=true;hero.hidden=true}catch(e){spriteReady=false;hero.hidden=false}}heroArt.addEventListener('load',loadWorldHero);if(heroArt.complete)loadWorldHero();
-function animateHero(t,travel){for(let i=0;i<heroVerts.count;i++){let k=i*3,x=heroBase[k],y=heroBase[k+1],u=x/(ART_HEIGHT*1024/1536)*2,v=y/(ART_HEIGHT*.5),edge=Math.pow(Math.min(1,Math.abs(u)),1.8),cloth=Math.max(0,-v),weight=Math.min(1,edge*.9+cloth*.22),amp=reduced?0:travel?.035:.020;heroVerts.setXYZ(i,x+Math.sin(t*1.7+v*5+u*2)*weight*amp,y+Math.cos(t*1.3+u*4+v*2)*weight*amp*.4,0)}heroVerts.needsUpdate=true}
-const halo=new T.Mesh(new T.TorusGeometry(1.6,.023,5,80),neon);scene.add(halo);
+const hero=$('hero-figure');hero.hidden=true;document.querySelector(".topmark small").textContent="LIMINAL STREETS 02.5 · EMBODIED";
+const sprite=new T.Group();scene.add(sprite);
+const gradient=new T.DataTexture(new Uint8Array([55,112,185,255]),4,1,T.RedFormat);
+gradient.minFilter=gradient.magFilter=T.NearestFilter;gradient.needsUpdate=true;
+const toon=(color)=>new T.MeshToonMaterial({color,gradientMap:gradient});
+const skin=toon(0xf6e1e9),bone=toon(0xe8e5d9),ink=toon(0x151220),violet=toon(0x342b48),pleat=toon(0x514263),hair=toon(0xbfb5df),hairDark=toon(0x83749e),hairLight=toon(0xe5dcfa),iris=toon(0x91c86d),white=toon(0xfff8f1),lip=toon(0x936879),silver=toon(0xa7a0b6);
+const black=new T.MeshBasicMaterial({color:0x191422}),eyeGlow=new T.MeshBasicMaterial({color:0xb5e787}),haloMat=new T.MeshBasicMaterial({color:0xc1db82});
+const sphere=new T.SphereGeometry(1,24,18);
+function part(parent,geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
+function oval(parent,mat,x,y,z,sx,sy,sz){return part(parent,sphere,mat,x,y,z,sx,sy,sz)}
+function line(parent,mat,points,r=.008){return part(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v))),20,r,7,false),mat)}
+// Closed, individually sculpted elliptical cross sections: actual volume, not a textured billboard.
+function loft(parent,mat,rows,{n=36,fold=0,split=false}={}){
+ const verts=[],idx=[],geom=new T.BufferGeometry();
+ for(let j=0;j<rows.length;j++){const [y,rx,rz,x=0,z=0]=rows[j];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,f=1+fold*Math.cos(a*10+j*.15);verts.push(x+Math.sin(a)*rx*f,y,z+Math.cos(a)*rz*f)}}
+ for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1,k=idx.length;idx.push(a,a+1,b,a+1,b+1,b);if(split)geom.addGroup(k,6,i<n/2?0:1)}
+ geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(idx);geom.computeVertexNormals();return part(parent,geom,mat)
+}
+const body=new T.Group();sprite.add(body);
+loft(body,ink,[[-.06,.13,.095],[.08,.17,.115],[.18,.145,.10],[.30,.18,.12],[.40,.225,.10],[.43,.10,.07],[.44,.001,.001]]);
+oval(body,skin,0,.445,0,.069,.105,.064);
+loft(body,violet,[[-.57,.37,.24],[-.50,.39,.26],[-.40,.34,.22],[-.23,.23,.16],[-.08,.15,.105],[.08,.14,.10]],{fold:.09});
+const skirt=new T.Group();body.add(skirt);
+loft(skirt,ink,[[-.65,.39,.26],[-.58,.41,.27],[-.50,.36,.24],[-.30,.27,.18],[-.10,.155,.11]],{fold:.12});
+loft(skirt,pleat,[[-.675,.38,.25],[-.65,.40,.27],[-.615,.40,.265]],{fold:.12});
+loft(body,silver,[[.035,.149,.107],[.060,.15,.109],[.079,.15,.108]]);
+// Layered sailor collar, pointed lapels, small tie and front tailoring.
+for(const sign of [-1,1]){
+ line(body,hairLight,[[sign*.20,.39,.085],[sign*.12,.33,.12],[sign*.055,.22,.13],[0,.16,.12]],.014);
+ line(body,pleat,[[sign*.12,.09,.11],[sign*.16,-.10,.13],[sign*.23,-.28,.17],[sign*.31,-.52,.21]],.009);
+ const leg=new T.Group();leg.position.set(sign*.105,-.43,0);body.add(leg);
+ loft(leg,skin,[[-.34,.050,.055],[ -.20,.060,.063],[-.04,.075,.073],[.05,.071,.071]]);
+ loft(leg,ink,[[-.47,.050,.088,0,.037],[-.43,.068,.108,0,.035],[-.35,.059,.064],[-.21,.061,.062]]);
+ oval(leg,violet,0,-.445,.062,.064,.049,.11);
+}
+const tie=oval(body,pleat,0,.215,.133,.035,.10,.017);tie.rotation.z=-.15;
+for(let y of [.12,.04,-.04])oval(body,silver,0,y,.119,.012,.012,.009);
+// Jointed sleeves, tapered forearms and separate hands, no full-body image.
+const arms=[];
+for(const sign of [-1,1]){
+ const arm=new T.Group();arm.position.set(sign*.19,.36,0);arm.rotation.z=sign*.16;body.add(arm);
+ loft(arm,violet,[[-.29,.055,.057],[-.22,.074,.074],[-.12,.084,.08],[-.035,.10,.085],[.04,.075,.06],[.055,.002,.002]]);
+ const elbow=new T.Group();elbow.position.y=-.25;arm.add(elbow);
+ loft(elbow,ink,[[-.29,.045,.042],[-.24,.065,.059],[-.08,.069,.065],[.035,.06,.06]]);
+ loft(elbow,pleat,[[-.29,.054,.052],[-.265,.058,.054],[-.245,.057,.055]]);
+ oval(elbow,skin,0,-.337,.008,.047,.073,.034);oval(elbow,skin,-sign*.034,-.328,.031,.019,.045,.019);
+ for(let i=0;i<3;i++)line(elbow,lip,[[sign*(i-1)*.014,-.35,.038],[sign*(i-1)*.014,-.38,.029]],.002);
+ arms.push({arm,elbow,sign});
+}
+const head=new T.Group();head.position.y=.65;body.add(head);
+// Smooth anime jaw, cheeks and full cranium; material division is a real half-face.
+loft(head,[skin,bone],[[-.235,.018,.035,0,.048],[-.216,.077,.084,0,.044],[-.177,.125,.112,0,.033],[-.11,.169,.137,0,.008],[-.035,.185,.152],[.055,.185,.15],[.14,.166,.136],[.20,.11,.098],[.23,.002,.002]],{n:48,split:true});
+oval(head,skin,.18,-.02,0,.043,.074,.041);oval(head,bone,-.18,-.02,0,.043,.074,.041);
+oval(head,skin,.008,-.09,.15,.023,.045,.028);
+const eye=oval(head,black,.092,.018,.134,.075,.043,.029);eye.rotation.y=.34;eye.rotation.z=.10;
+const sclera=oval(head,white,.093,.016,.150,.064,.034,.022);sclera.rotation.y=.34;sclera.rotation.z=.10;
+oval(head,iris,.087,.015,.170,.034,.035,.012);oval(head,black,.086,.015,.181,.015,.025,.006);oval(head,white,.076,.030,.187,.012,.012,.004);
+line(head,black,[[.035,.033,.155],[.084,.059,.163],[.14,.046,.133],[.166,.032,.112]],.009);
+line(head,hairDark,[[.035,.084,.143],[.095,.10,.149],[.145,.085,.115]],.007);
+const socket=oval(head,black,-.093,.013,.136,.072,.063,.032);socket.rotation.y=-.30;socket.rotation.z=-.09;
+oval(head,eyeGlow,-.096,.006,.168,.020,.021,.007);oval(head,black,-.096,.006,.176,.009,.013,.004);
+oval(head,black,-.025,-.089,.169,.017,.023,.006);
+line(head,lip,[[.003,-.151,.147],[.035,-.149,.143],[.067,-.143,.133]],.005);
+line(head,black,[[-.011,-.152,.148],[-.058,-.149,.148],[-.104,-.141,.125],[-.134,-.11,.108]],.008);
+for(let i=0;i<5;i++){let x=-.022-i*.020;oval(head,bone,x,-.15+.003*i,.151-.002*i,.010,.018,.009)}
+line(head,hairDark,[[-.012,.10,.153],[-.022,.052,.159],[-.015,-.022,.158],[-.025,-.057,.164]],.004);
+// Sculpted hair cap: scalp coverage is deeper at the rear; face remains exposed.
+const hv=[],hi=[],seg=48,rows=22;
+for(let j=0;j<=rows;j++)for(let i=0;i<=seg;i++){let a=i/seg*2*Math.PI,front=Math.max(0,Math.cos(a)),p=.008+(Math.PI*(.91-.51*front))*j/rows;hv.push(.202*Math.sin(p)*Math.sin(a),.027+.223*Math.cos(p),.174*Math.sin(p)*Math.cos(a)-.012)}
+for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){let a=j*(seg+1)+i,b=a+seg+1;hi.push(a,b,a+1,b,b+1,a+1)}
+const cap=new T.BufferGeometry();cap.setAttribute('position',new T.Float32BufferAttribute(hv,3));cap.setIndex(hi);cap.computeVertexNormals();part(head,cap,hair);
+// Sculpted locks with tapered ends and secondary motion, visible from every angle.
+const locks=[];
+for(let i=0;i<12;i++){let a=Math.PI*.37+i/11*Math.PI*1.26,x=Math.sin(a)*.17,z=Math.cos(a)*.15-.02;const lock=new T.Group();lock.position.set(x,.07,z);head.add(lock);
+ const side=Math.sign(x)||1,len=.68+.10*Math.cos(i*1.7);
+ loft(lock,i%4===0?hairDark:i%3===0?hairLight:hair,[[-len,.001,.001,side*.13,-.15],[-len*.86,.030,.025,side*.10,-.12],[-len*.64,.053,.037,side*.075,-.09],[-len*.36,.062,.045,side*.045,-.04],[-.02,.062,.043,0,0],[.07,.035,.028,0,0]],{n:18});
+ locks.push({lock,i});
+}
+for(let i=0;i<7;i++){let x=-.16+i*.049,side=i<3?-1:1,tip=.015+.035*Math.sin(i*1.9);loft(head,i%3===0?hairLight:hair,[[tip,.002,.002,x+side*.032,.165],[.085,.023,.016,x+side*.02,.176],[.16,.038,.027,x,.155],[.21,.038,.025,x*.65,.107],[.24,.005,.005,x*.3,.04]],{n:18})}
+for(let sign of [-1,1]){loft(head,hairLight,[[-.37,.002,.002,sign*.16,.10],[-.22,.035,.027,sign*.195,.075],[-.04,.044,.040,sign*.188,.06],[.13,.036,.025,sign*.15,.075]],{n:20})}
+const halo=new T.Group();halo.position.set(0,.99,-.035);body.add(halo);
+const ring=part(halo,new T.TorusGeometry(.23,.012,10,80),haloMat);ring.rotation.x=Math.PI/2;ring.castShadow=false;
+const arc=part(halo,new T.TorusGeometry(.265,.004,6,55,Math.PI*1.55),haloMat);arc.rotation.x=Math.PI/2;arc.castShadow=false;
+for(let i=0;i<3;i++){let a=i*Math.PI*2/3;const m=part(halo,new T.OctahedronGeometry(.025),haloMat,Math.cos(a)*.265,0,Math.sin(a)*.265);m.castShadow=false}
+sprite.scale.setScalar(1.10);
+function animateHero(t,travel,fracture,dt,heading,chapter){
+ const motion=reduced?0:1,angle=travel||chapter>0?Math.atan2(heading.x,heading.z):0;
+ const diff=Math.atan2(Math.sin(angle-sprite.rotation.y),Math.cos(angle-sprite.rotation.y));
+ sprite.rotation.y+=diff*Math.min(1,dt*4);
+ body.rotation.x=motion*(travel?.055:Math.sin(t*.7)*.015);
+ body.rotation.z=motion*Math.sin(t*.9)*.018;
+ head.rotation.z=motion*Math.sin(t*.67)*.025;head.rotation.y=motion*Math.sin(t*.52)*.08;
+ skirt.rotation.y=motion*Math.sin(t*1.1)*.035;
+ for(const {arm,elbow,sign} of arms){arm.rotation.x=motion*(travel?Math.sin(t*2.6+sign)*.14:.035*Math.sin(t*1.1+sign));elbow.rotation.x=motion*(-.12+(travel?.08:.02)*Math.sin(t*1.6+sign));}
+ for(const {lock,i} of locks){lock.rotation.x=motion*((travel?.12:0)+Math.sin(t*1.4+i*.43)*.085);lock.rotation.z=motion*Math.sin(t*.9+i*.53)*.06;}
+ halo.rotation.z=motion*Math.sin(t*.8)*.06;halo.rotation.y=t*.14;
+ eyeGlow.color.setHex(fracture?0xe7b0f4:0xb5e787);
+}
 const glowCanvas=document.createElement('canvas');glowCanvas.width=128;glowCanvas.height=128;let gx=glowCanvas.getContext('2d'),gr=gx.createRadialGradient(64,64,1,64,64,64);gr.addColorStop(0,'rgba(4,5,9,.42)');gr.addColorStop(.5,'rgba(4,5,9,.16)');gr.addColorStop(1,'rgba(4,5,9,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);let glowTex=new T.CanvasTexture(glowCanvas);const floorGlow=mesh(new T.PlaneGeometry(1.45,1.45),new T.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false}),0,.08,0);floorGlow.rotation.x=-Math.PI/2;
 const particleN=24,particleArray=new Float32Array(particleN*3),particleG=new T.BufferGeometry();particleG.setAttribute('position',new T.BufferAttribute(particleArray,3));const dust=new T.Points(particleG,new T.PointsMaterial({color:0xc2c0d4,size:.018,transparent:true,opacity:.26,depthWrite:false,blending:T.AdditiveBlending}));dust.frustumCulled=false;scene.add(dust);
 let lens={...cameraPresets[0]},manual=false,panX=0,panY=0,dialogueStage=0,chapter=0,at=chapters[0].node,pos={...nodes[at]},path=[],phase='intro',hold=0,elapsed=0,last=0,paused=reduced,raining=!reduced,speed=1,mode=0,orbit=0,zoom=1,heading=new T.Vector3(0,0,-1),camAxis=Math.PI,camTarget=new T.Vector3(),look=new T.Vector3(),first=true,flash=0,logs=[],discovered=new Set(),runFound=new Set(),timer=0;
@@ -146,7 +236,7 @@ document.querySelectorAll('[data-panel]').forEach(b=>{b.setAttribute('aria-label
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.3:1.7));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 status();$('activity').textContent='AWAITING SIGNAL';$('sector').textContent=chapters[0].name;say('I remember a name. But the city remembers only a number.');
 function frame(ms){let dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;if(!paused&&!reduced&&phase!=='intro')step(dt*speed);else if(!paused&&phase!=='intro')step(dt*speed);let t=elapsed,active=phase==='travel',fracture=chapter===3&&phase!=='ending';let bob=reduced?0:Math.sin(t*1.65)*.07;let rise=phase==='arrival'?.04:0;
-ghost.position.set(pos.x,FIGURE_CENTER+bob+rise,pos.z);sprite.position.copy(ghost.position);sprite.visible=spriteReady;animateHero(t,active);spriteMat.color.setHex(fracture?0xe2e0ed:0xffffff);floorGlow.position.set(pos.x,.085,pos.z);glowLight.position.set(pos.x,1.3,pos.z);
+ghost.position.set(pos.x,FIGURE_CENTER+bob+rise,pos.z);sprite.position.copy(ghost.position);animateHero(t,active,fracture,dt,heading,chapter);floorGlow.position.set(pos.x,.085,pos.z);glowLight.position.set(pos.x,1.8,pos.z+1);light.target.position.set(pos.x,0,pos.z);light.position.set(pos.x+8,15,pos.z+10);sky.position.copy(camera.position);
 // Camera is calculated in metre units, centred on the real character anchor.
 let axis=path.length?nodes[path[0]]:null;
 if(axis){let dx=axis.x-pos.x,dz=axis.z-pos.z;if(Math.abs(dx)+Math.abs(dz)>.05){camAxis=Math.abs(dx)>Math.abs(dz)?Math.sign(dx)*Math.PI/2:dz>0?0:Math.PI}}
@@ -159,12 +249,6 @@ if(first){camera.position.copy(desired);first=false}else{let next=camera.positio
 let aimX=pos.x+Math.sin(camAxis)*lens.lead+Math.cos(camAxis)*panX,aimZ=pos.z+Math.cos(camAxis)*lens.lead-Math.sin(camAxis)*panX,aimY=lens.aim+panY;
 if(phase==='arrival'&&chapter>0&&!manual&&mode<2){let e=guides[chapter].g.position;aimX=T.MathUtils.lerp(aimX,e.x,.25);aimZ=T.MathUtils.lerp(aimZ,e.z,.25)}
 look.set(aimX,Math.max(.1,aimY),aimZ);camera.lookAt(look);if(Math.abs(camera.fov-lens.fov)>.01){camera.fov=lens.fov;camera.updateProjectionMatrix()}camera.updateMatrixWorld();
-sprite.quaternion.copy(camera.quaternion);sprite.rotateZ(reduced?0:Math.sin(t*.72)*.008);halo.visible=false;
-// Only use the DOM character when the world-space texture cannot be created.
-projected.copy(ghost.position).project(camera);let sx=(projected.x*.5+.5)*innerWidth,sy=(-projected.y*.5+.5)*innerHeight;
-let top=ghost.position.clone().add(new T.Vector3(0,ART_HEIGHT/2,0)).project(camera),bottom=ghost.position.clone().add(new T.Vector3(0,-ART_HEIGHT/2,0)).project(camera);
-let heroH=Math.max(1,Math.abs(top.y-bottom.y)*innerHeight/2);
-hero.hidden=spriteReady;hero.style.height=heroH+'px';hero.style.left=sx+'px';hero.style.top=sy+'px';hero.style.setProperty('--drift','0px');hero.style.setProperty('--tilt',reduced?'0deg':Math.sin(t*.72)*.6+'deg');hero.classList.toggle('fractured',fracture);hero.classList.toggle('traveling',active);heroShadow.style.opacity='0';hero.style.visibility=projected.z>1||projected.z< -1?'hidden':'visible';
 for(let i=0;i<guides.length;i++){let v=guides[i];v.g.visible=i===chapter&&phase!=='ending';v.g.position.y=v.base+(reduced?0:Math.sin(t*1.5+i)*.08);v.core.rotation.y=t*.55;v.tag.quaternion.copy(camera.quaternion);v.ring.rotation.z=t*.15}
 trailMat.opacity=reduced?.34:.29+.06*Math.sin(t*1.3);
 for(let i=0;i<shards.length;i++){let s=shards[i];s.m.position.y=s.y+Math.sin(t*.5+s.p)*1.3;s.m.rotation.y=t*.18+s.p;s.m.rotation.z=t*.11+s.p}
