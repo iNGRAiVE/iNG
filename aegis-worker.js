@@ -1,0 +1,2 @@
+import {Buffer} from 'buffer';import {makeTree,possessionProof} from './lib/aegis.js';
+self.onmessage=({data})=>{try{const master=Buffer.from(data.master,'hex'),tree=makeTree(master),proof=possessionProof(master,tree,data.creator,data.mint);self.postMessage({root:tree.root,publicSeed:tree.seed.toString('hex'),proof:proof.toString('hex')});master.fill(0)}catch(e){self.postMessage({error:String(e.message)})}};
