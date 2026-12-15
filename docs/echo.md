@@ -1,0 +1,6 @@
+# ECHO / V3.4
+
+iNGRAiVE ECHO / IGE1 / experimental
+A revision is a finalized, successful Solana mainnet transaction with exactly one SPL Memo and a signer fee payer. Memo: IGE1|previous-ECHO-signature-or--|IG2-or-IG3-manifest-signature|label
+Label: 1–32 ASCII letters/digits/dot/underscore/hyphen, first character alphanumeric. The root uses '-'. Each predecessor and manifest must be signed by the same fee payer. Manifest slot <= revision slot; predecessor slot <= child slot. History rejects repeated revision or manifest references, invalid metadata and cycles; limit 32 revisions per selected lineage.
+A reader supplies a head signature. The explorer verifies the ancestry and manifest metadata; content bytes are independently verified by Core recovery when requested. Publisher reconstructs the new engraving and checks its stored digest before signing a separate revision transaction. Fees are estimated, simulation checked, wallet approves; no custody or service fee. Old engravings remain intact. Forks can exist; no canonical latest pointer, global discovery, automatic merge or transfer of lineage control. Encrypted bytes require original passphrase. No new dedicated program or database migration. Mainnet funded-wallet test and independent audit outstanding.

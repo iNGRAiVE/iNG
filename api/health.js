@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   res
     .status(mainnet ? 200 : 503)
     .json({
-      release: '3.3.0-core-v3',
+      release: '3.4.0-echo',
       rawLimit: 65536,
       protocols: ['IG1','IG2','IG3'],
       mainnetRpcVerified: mainnet,

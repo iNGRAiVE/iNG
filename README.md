@@ -99,3 +99,7 @@ Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network
 ## Core V3 / release 3.3
 
 [Protocol and limits](docs/core-v3.md) · [Persistence Studio](https://ingraive.tech/studio.html). Indexed fragments, bounded parallel recovery and portable multi-file bundles. Legacy records remain readable.
+
+## ECHO / 3.4
+
+[Revision explorer](https://ingraive.tech/echo.html) · [Protocol](docs/echo.md). Wallet-signed immutable lineage pointers for IG2/IG3 engravings, with independent recovery links.
