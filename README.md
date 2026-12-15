@@ -114,3 +114,7 @@ Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network
 
 ## GENESIS_
 See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional first buy, and CORE receipt preservation. No guaranteed liquidity, legal asset backing or independent authentication.
+
+
+## GHOSTWORLD V5 / NEXUS PROTOCOL_
+[Protocol workspace](https://www.ingraive.tech/protocol.html) · [TERMINAL V5.1](https://www.ingraive.tech/terminal.html). See [terminal architecture](docs/terminal.md) for supported execution and limitations.

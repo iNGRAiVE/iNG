@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS terminal_asset_observations (mint text PRIMARY KEY CHECK (length(mint) BETWEEN 32 AND 44), observed_at timestamptz NOT NULL DEFAULT now(), data jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS terminal_trade_receipts (signature text PRIMARY KEY CHECK (length(signature) BETWEEN 64 AND 88), wallet text NOT NULL, input_mint text NOT NULL, output_mint text NOT NULL, amount_in text NOT NULL, minimum_out text NOT NULL, status text NOT NULL CHECK (status IN ('submitted','unknown','finalized','failed')), created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS terminal_trade_wallet_idx ON terminal_trade_receipts(wallet,created_at DESC);

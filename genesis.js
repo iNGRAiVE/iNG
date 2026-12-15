@@ -49,6 +49,7 @@ async function sign(phase){
  if(!final)throw Error('Finality not established. Check journal and explorer; do not retry blindly.');
  save({...entry,status:'FINALIZED'});if(phase==='config'){plan.configSig=sig;out('status','CONFIG FINALIZED: '+sig+'\nSimulate pool creation next.');$('pool').disabled=false;return}
  plan.poolSig=sig;const state=await json('/api/genesis?mint='+entry.mint);if(!state.found||state.pool!==entry.pool||state.creator!==payer.toBase58()||state.config!==entry.config)throw Error('Pool transaction finalized, but live state does not match. Inspect journal.');
+ const terminalLink=document.querySelector('#trade a');if(terminalLink)terminalLink.href='/terminal.html?mint='+entry.mint;
  receipt={schema:'ingraive/genesis-v1',network:'solana-mainnet',creator:payer.toBase58(),mint:entry.mint,pool:entry.pool,config:entry.config,configSignature:plan.configSig,poolSignature:sig,parameters:plan.launch,projectStatement:plan.statement,origin:plan.origin,artifact:plan.artifact,claim:'Creator-authored; no legal ownership, backing, authenticity or investment guarantee.'};
  out('receipt',JSON.stringify(receipt,null,2));out('status','POOL FINALIZED: '+sig+'\nMint '+entry.mint);$('download').disabled=$('engrave').disabled=false;$('lookup').value=entry.mint;out('readout',JSON.stringify(state,null,2));$('trade').hidden=false;
 }
