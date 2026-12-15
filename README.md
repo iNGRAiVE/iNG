@@ -111,3 +111,6 @@ Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network
 ## PHANTOM / 3.6
 
 [Standalone recovery client](https://www.ingraive.tech/phantom.html) · [SDK 2.0](https://www.ingraive.tech/phantom-sdk.mjs) · [Node CLI](https://www.ingraive.tech/phantom-cli.mjs) · [Recovery notes](docs/phantom.md). Download the client while the site is available and recover IG2/IG3 data directly through your own archival Solana RPC.
+
+## GENESIS_
+See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional first buy, and CORE receipt preservation. No guaranteed liquidity, legal asset backing or independent authentication.

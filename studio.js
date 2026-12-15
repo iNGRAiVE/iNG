@@ -2,6 +2,7 @@
 // Prepare locally, ask for consent, then write linked transactions with the user's wallet.
 
 import { DRAFT as ARTIFACT_DRAFT, parsePassport, passportJSON } from './lib/artifact.js';
+import { ORIGIN_DRAFT } from './lib/genesis.js';
 import { DRAFT_KEY } from './forge/pack.js';
 import { IG2 } from './lib/ig2.js';
 import { IG3, layout, coreMemo, recoverCore } from './lib/ig3.js';
@@ -549,3 +550,6 @@ async function writeCore(p,data){
 if(new URLSearchParams(location.search).get('artifact')==='1'){try{const s=sessionStorage.getItem(ARTIFACT_DRAFT);const p=parsePassport(s);$('kind').value='artifact';$('name').value='artifact-'+p.id.slice(0,16)+'.json';$('content').value=passportJSON(p);$('consent').checked=false;sync();sessionStorage.removeItem(ARTIFACT_DRAFT);out('estimate','ARTIFACT draft loaded. Review the public record, then prepare and estimate. No transaction has been sent.');}catch{out('estimate','ARTIFACT draft unavailable. Download the JSON and upload it manually.')}}
 // ECHO links load a manifest only. Recovery remains an explicit user action.
 const echoRef=new URLSearchParams(location.search).get('ref');if(sig(echoRef)){$('ref').value=echoRef;location.hash='recover'}
+
+// GENESIS receipt is a public local draft; CORE still requires preparation and wallet approval.
+if(new URLSearchParams(location.search).get('genesis')==='1'){try{const s=sessionStorage.getItem(ORIGIN_DRAFT);const p=JSON.parse(s);if(p.schema!=='ingraive/genesis-v1'||enc.encode(s).length>LIMIT)throw Error();$('kind').value='text';$('name').value='genesis-'+String(p.mint).slice(0,16)+'.json';$('content').value=s;$('consent').checked=false;sync();sessionStorage.removeItem(ORIGIN_DRAFT);out('estimate','GENESIS receipt loaded. Review, prepare and estimate before signing.');}catch{out('estimate','Receipt unavailable; download and upload manually.')}}
