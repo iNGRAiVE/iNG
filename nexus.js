@@ -30,7 +30,7 @@ async function getIndex(params){const r=await fetch('/api/memory-index?'+new URL
 async function search(append=false){
  if(!append){activeQuery={q:$('query').value.trim(),category:$('category').value};cursor=null;seenIndex=new Set();$('directory').replaceChildren()}
  out('directory-status','Reading public archive…');$('more').hidden=true;
- const j=await getIndex({...activeQuery,...(append&&cursor?{before:cursor}:{})});
+ const query=activeQuery;const j=await getIndex({...query,...(append&&cursor?{before:cursor}:{})});if(query!==activeQuery)return;
  for(const r of j.records){if(signatureOK(r.signature)&&!seenIndex.has(r.signature)){seenIndex.add(r.signature);$('directory').append(indexCard(r))}}
  cursor=j.next||null;$('more').hidden=!cursor;out('directory-status',seenIndex.size?seenIndex.size+' indexed engraving(s) loaded.':'No indexed engravings found. Publish an eligible engraving in Memory Network.');
 }
@@ -95,7 +95,8 @@ async function publish(){
   try{const sent=await rpc('sendTransaction',[raw,{encoding:'base64',skipPreflight:false,preflightCommitment:'confirmed',maxRetries:3}]);if(sent!==signature)throw Error('Signature mismatch');
    let finalized=false;for(let i=0;i<30;i++){const st=(await rpc('getSignatureStatuses',[[signature],{searchTransactionHistory:true}]))?.value?.[0];if(st?.err)throw Error('Transaction failed');if(st?.confirmationStatus==='finalized'){finalized=true;break}await new Promise(r=>setTimeout(r,2000))}
    if(!finalized)throw Error('Finality not yet observed');const r=await readNexus(signature,readMemo);if(r.owner!==owner||nexusMemo(r)!==memo)throw Error('Finalized record mismatch');
-   localStorage.removeItem(PENDING);$('consent').checked=false;$('reference').value=signature;out('publish-status','FINALIZED / '+location.origin+recordURL(signature));location.hash='record';await displayRecord();
+   localStorage.removeItem(PENDING);$('consent').checked=false;$('reference').value=signature;out('publish-status','FINALIZED / '+location.origin+recordURL(signature));location.hash='record';
+   try{await displayRecord()}catch(e){out('record-status','Record finalized; viewer temporarily unavailable: '+e.message)}
   }catch(e){throw Error(e.message+'\nInspect '+signature+' and check previous submission before retrying.')}
  });
 }

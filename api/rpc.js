@@ -1,6 +1,7 @@
 // The browser needs RPC access, but the upstream credentials belong on the server. Keep the
 // method allowlist and mainnet check at this boundary.
 
+import {ownerBytes} from '../lib/publication.js';
 const MAINNET = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const allowed = new Set([
   'getGenesisHash',
@@ -16,6 +17,7 @@ const allowed = new Set([
   'getAccountInfo',
   'getTokenAccountBalance',
   'getSlot',
+  'getSignaturesForAddress',
 ]);
 let checked = 0;
 async function upstream(payload) {
@@ -54,6 +56,14 @@ export default async function handler(req, res) {
     return res
       .status(400)
       .json({ jsonrpc: '2.0', id: b.id, error: { code: -32602, message: 'Too many signatures' } });
+  if(b.method==='getSignaturesForAddress'){
+    try {
+      if(!Array.isArray(b.params)||b.params.length!==2)throw Error();
+      ownerBytes(b.params[0]);
+      const o=b.params[1];
+      if(!o||o.commitment!=='finalized'||!Number.isInteger(o.limit)||o.limit<1||o.limit>100||Object.keys(o).some(k=>!['commitment','limit'].includes(k)))throw Error();
+    }catch{return res.status(400).json({jsonrpc:'2.0',id:b.id,error:{code:-32602,message:'Bounded finalized wallet scan required'}})}
+  }
   try {
     if (Date.now() - checked > 60000) {
       const g = await upstream({ jsonrpc: '2.0', id: 1, method: 'getGenesisHash' });

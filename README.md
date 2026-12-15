@@ -103,3 +103,7 @@ Explore [Archive, Source, Signal and Ghost Arcade](https://ingraive.tech/network
 ## ECHO / 3.4
 
 [Revision explorer](https://ingraive.tech/echo.html) · [Protocol](docs/echo.md). Wallet-signed immutable lineage pointers for IG2/IG3 engravings, with independent recovery links.
+
+## NEXUS / 3.5
+
+[Discovery and creator profiles](https://ingraive.tech/nexus.html) · [IGN1 specification](docs/nexus.md). Wallet-authored profiles, project records, collections and direct recovery links. Browse the existing opt-in archive or trace a creator's recent on-chain metadata.
