@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   res
     .status(mainnet ? 200 : 503)
     .json({
-      release: 'ghostworld-v5.1',
+      release: 'ghostworld-v5.2',
       artifactSchema: 'ingraive/artifact-v1',
       rawLimit: 65536,
       protocols: ['IG1','IG2','IG3'],

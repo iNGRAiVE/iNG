@@ -118,3 +118,7 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 
 ## GHOSTWORLD V5 / NEXUS PROTOCOL_
 [Protocol workspace](https://www.ingraive.tech/protocol.html) · [TERMINAL V5.1](https://www.ingraive.tech/terminal.html). See [terminal architecture](docs/terminal.md) for supported execution and limitations.
+
+
+## SENTINEL V5.2_
+[On-chain intelligence](https://www.ingraive.tech/sentinel.html) · [Architecture](docs/sentinel.md).

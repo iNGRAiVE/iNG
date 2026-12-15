@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {ownerDelta,accountDelta,changes} from '../lib/sentinel.js';
+const row=(i,owner,amount,mint='M')=>({accountIndex:i,owner,mint,uiTokenAmount:{amount}});
+const tx={meta:{err:null,preTokenBalances:[row(0,'C','100'),row(1,'V','5')],postTokenBalances:[row(0,'C','30'),row(1,'V','75')]},transaction:{message:{accountKeys:[{pubkey:'A'},{pubkey:'E'}]}}};
+test('sentinel exact creator and escrow delta, not sale classification',()=>{assert.equal(ownerDelta(tx,'M','C'),'-70');assert.equal(accountDelta(tx,'M','E'),'70');assert.equal(ownerDelta(tx,'X','C'),null);assert.equal(ownerDelta({...tx,meta:{...tx.meta,err:{code:1}}},'M','C'),null)});
+test('sentinel handles created or closed token accounts',()=>{assert.equal(ownerDelta({...tx,meta:{...tx.meta,postTokenBalances:[]}},'M','C'),'-100');assert.equal(ownerDelta({...tx,meta:{...tx.meta,preTokenBalances:[]}},'M','C'),'30')});
+test('sentinel comparisons distinguish missing from zero and different mints',()=>{assert.equal(changes({mint:'M',topAccountShare:0},{mint:'M',topAccountShare:10})[0].current,10);assert.deepEqual(changes({mint:'M',topAccountShare:null},{mint:'M',topAccountShare:10}),[]);assert.deepEqual(changes({mint:'A'},{mint:'B'}),[])});
