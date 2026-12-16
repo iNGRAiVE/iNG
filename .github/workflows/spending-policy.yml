@@ -10,21 +10,23 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: programs/spending-policy
     steps:
       - uses: actions/checkout@v4
       - name: Verify Rust policy
-        run: cargo test --all-targets
+        run: |
+          cargo generate-lockfile
+          cargo test --locked --all-targets
       - name: Install Solana toolchain
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v2.2.20/install)"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          cargo install cargo-build-sbf --version 4.6.0 --locked
+          cargo build-sbf --version
       - name: Build SBF
         run: |
-          cargo build-sbf
+          cargo build-sbf --tools-version v1.58 --arch v0 -- --locked
           sha256sum target/deploy/ingraive_spending_policy.so | tee target/deploy/program.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -32,4 +34,5 @@ jobs:
           path: |
             programs/spending-policy/target/deploy/ingraive_spending_policy.so
             programs/spending-policy/target/deploy/program.sha256
+            programs/spending-policy/Cargo.lock
           if-no-files-found: error
