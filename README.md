@@ -136,3 +136,7 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 
 ## ORIGIN 1.0 RC
 [Workspace](https://www.ingraive.tech/origin.html) · [Specification](public/origin-spec.txt). Local SHA-256, wallet-approved mainnet Memo commitments, optional anchored ML-DSA proof certificates, exact-byte matching and same-wallet lineage. Files are not uploaded. Not a legal ownership registry.
+
+
+## GHOST OS / SOVEREIGN NETWORK RC1
+[Workspace](https://www.ingraive.tech/sovereign.html) · [API spec](public/sovereign-spec.txt) · [ATLAS](https://www.ingraive.tech/sovereign.html#atlas). Twelve integrated modules: evidence discovery, wallet/PQ-signed agent registration, encrypted state and independent blackout reader, recipient and amount reservation policy, USDC-funded encrypted memory exchange, local private analysis, signed task receipts, distributed task board, SPECTRE threshold observations and signed software manifests. All wallet and agent secrets remain client-side. Mainnet transactions are explicit wallet-approved direct transfers, not escrow. No on-chain mandate contract, x402 facilitator, remote attested compute or independent audit. SPECTRE daily scheduled scans are bounded to ten watches per invocation plus manual/visible-page scanning.
