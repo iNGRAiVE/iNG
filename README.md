@@ -130,3 +130,6 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 
 ## AFTERLIFE / CORE V4 RC
 [Workspace](https://www.ingraive.tech/afterlife.html) · [Format](public/afterlife-spec.txt). IGA1 segmented self-contained HTML packages up to 1 MiB, independent IG1/2/3 recovery, isolated runtime and original REVENANT game. User-funded publication and real on-chain game recovery remain unverified.
+
+## ALETHEIA verification RC
+[Workspace](https://www.ingraive.tech/aletheia.html) · [SDK specification](public/aletheia-spec.txt). Direct mainnet record reconstruction, provider corroboration, portable optionally wallet/PQ-signed passports, SOVEREIGN identity and ZERO WORLD mandate checks. RPC-dependent finality, local evidence index, no cross-chain light client or attested execution.
