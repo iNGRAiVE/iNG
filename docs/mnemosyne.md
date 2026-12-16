@@ -1,0 +1,2 @@
+# GHOSTWORLD V5.4 | MNEMOSYNE_
+Private opt-in memory via existing Neon archive connection. Wallet message signature verifies origin-bound single-use five-minute challenge. Seven-day opaque session in Secure HttpOnly SameSite Strict cookie; server stores token hash. Queries scope to authenticated wallet. Records can be deleted or exported. ORACLE recalls three prior matching records and compares observed changes. No background surveillance. Authentication restricted to official production domains. Existing guest mode preserved. Build includes signature and comparison tests.

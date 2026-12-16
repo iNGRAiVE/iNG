@@ -17,7 +17,7 @@ export default defineConfig({
   resolve: { alias: { buffer: 'buffer/' } },
   build: {
     target: 'es2022',
-    rollupOptions: { input: { main: resolve('index.html'), studio: resolve('studio.html'), network: resolve('network.html'), forge: resolve('forge.html'), echo: resolve('echo.html'), nexus: resolve('nexus.html'), roam: resolve('roam.html'), artifact: resolve('artifact.html'), genesis: resolve('genesis.html'), aegis: resolve('aegis.html'), protocol: resolve('protocol.html'), terminal: resolve('terminal.html'), sentinel: resolve('sentinel.html'), oracle: resolve('oracle.html') } },
+    rollupOptions: { input: { main: resolve('index.html'), studio: resolve('studio.html'), network: resolve('network.html'), forge: resolve('forge.html'), echo: resolve('echo.html'), nexus: resolve('nexus.html'), roam: resolve('roam.html'), artifact: resolve('artifact.html'), genesis: resolve('genesis.html'), aegis: resolve('aegis.html'), protocol: resolve('protocol.html'), terminal: resolve('terminal.html'), sentinel: resolve('sentinel.html'), oracle: resolve('oracle.html'), mnemosyne: resolve('mnemosyne.html') } },
   },
   plugins: [
     {
@@ -39,9 +39,9 @@ export default defineConfig({
     {
       name: 'studio-entry-and-social-and-token',
       transformIndexHtml(html, ctx) {
-        if (['/roam.html','/terminal.html','/protocol.html','/sentinel.html','/oracle.html'].includes(ctx.path)) return html;
+        if (['/roam.html','/terminal.html','/protocol.html','/sentinel.html','/oracle.html','/mnemosyne.html'].includes(ctx.path)) return html;
         html = html
-          .replace('</nav>', '<a href="/network.html">MEMORY NETWORK</a><a href="/forge.html">GHOST//FORGE</a><a href="/echo.html">ECHO_</a><a href="/nexus.html">NEXUS_</a><a href="/phantom.html">PHANTOM_</a><a href="/roam.html">ROAM_</a><a href="/artifact.html">ARTIFACT_</a><a href="/genesis.html">GENESIS_</a><a href="/aegis.html">QUANTUM AEGIS_</a><a href="/protocol.html">NEXUS V5_</a><a href="/terminal.html">TERMINAL_</a><a href="/sentinel.html">SENTINEL_</a><a href="/oracle.html">ORACLE_</a>' + social + '</nav>')
+          .replace('</nav>', '<a href="/network.html">MEMORY NETWORK</a><a href="/forge.html">GHOST//FORGE</a><a href="/echo.html">ECHO_</a><a href="/nexus.html">NEXUS_</a><a href="/phantom.html">PHANTOM_</a><a href="/roam.html">ROAM_</a><a href="/artifact.html">ARTIFACT_</a><a href="/genesis.html">GENESIS_</a><a href="/aegis.html">QUANTUM AEGIS_</a><a href="/protocol.html">NEXUS V5_</a><a href="/terminal.html">TERMINAL_</a><a href="/sentinel.html">SENTINEL_</a><a href="/oracle.html">ORACLE_</a><a href="/mnemosyne.html">MNEMOSYNE_</a>' + social + '</nav>')
           .replace(
             '</footer>',
             '<span style="display:inline-block;margin-inline:12px">' + social + '</span></footer>',

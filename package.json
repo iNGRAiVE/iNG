@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --test test/roam.test.js && vite build && node tools/build-phantom.mjs",
+    "build": "node --test test/roam.test.js test/mnemosyne.test.js && vite build && node tools/build-phantom.mjs",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack-project.mjs"
   },
