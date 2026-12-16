@@ -18,10 +18,16 @@ jobs:
           node-version: '24'
       - name: Local worker integration and verifier policy tests
         run: node --test remote-workers/test.mjs
+      - name: Install and check SDK interfaces on runner
+        run: |
+          npm install --prefix remote-workers --omit=dev
+          npm install --prefix remote-workers/verifier --omit=dev
+          (cd remote-workers && node --input-type=module -e "import {DstackClient} from '@phala/dstack-sdk'; if(typeof DstackClient.prototype.getQuote !== 'function') throw Error('Missing quote API')")
+          (cd remote-workers/verifier && node --input-type=module -e "import dcap from '@phala/dcap-qvl'; if(typeof dcap.getCollateralAndVerify !== 'function') throw Error('Missing DCAP verifier API')")
       - name: Build confidential worker
-        run: docker build -f remote-workers/Dockerfile -t ingraive-worker .
+        run: docker build --build-arg BASE_IMAGE=public.ecr.aws/docker/library/node:24-slim -f remote-workers/Dockerfile -t ingraive-worker .
       - name: Build independent TDX verifier
-        run: docker build -f remote-workers/verifier/Dockerfile -t ingraive-verifier .
+        run: docker build --build-arg BASE_IMAGE=public.ecr.aws/docker/library/node:24-slim -f remote-workers/verifier/Dockerfile -t ingraive-verifier .
       - name: Check installed SDK interfaces (not hardware attestation)
         run: |
           docker run --rm --entrypoint node -w /app/remote-workers ingraive-worker --input-type=module -e "import {DstackClient} from '@phala/dstack-sdk'; if(typeof DstackClient.prototype.getQuote !== 'function') throw Error('Missing quote API')"
