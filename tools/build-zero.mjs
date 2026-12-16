@@ -1,0 +1,1 @@
+import {build} from 'esbuild';await build({entryPoints:['lib/zero-entry.js'],bundle:true,minify:true,target:'es2022',platform:'browser',format:'esm',legalComments:'inline',outfile:'dist/zero-world-sdk.mjs'});console.log('ZERO WORLD standalone SDK built');

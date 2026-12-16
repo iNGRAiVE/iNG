@@ -124,3 +124,6 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 [On-chain intelligence](https://www.ingraive.tech/sentinel.html) · [Architecture](docs/sentinel.md).
 ## SDK 1.0–1.4 / ACCESS, REVENUE, VEIL, CIPHER, SOVEREIGN
 [Developer portal](https://www.ingraive.tech/developers.html) · [SDK guide](public/sdk-guide.txt). Release candidate: local hybrid encryption and wallet-linked public identities, authenticated metered mainnet reads, portable encrypted envelopes and a hosted ciphertext inbox. Billing requires explicit treasury and price configuration. No automatic distributions or registry publication. No independent security audit.
+
+## ZERO WORLD 2.0 RC
+[Workspace](https://www.ingraive.tech/zero-world.html) · [SDK guide](public/zero-sdk-guide.txt). Encrypted vault, portable agent identities, signed read-only mandates, local challenge proofs, visible-page mainnet observations and opt-in public manifest registry. No autonomous spending, deployed policy contract, general-purpose ZK, TEE or MPC integration.
