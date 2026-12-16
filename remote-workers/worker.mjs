@@ -1,0 +1,22 @@
+import http from 'node:http';
+import {createPrivateKey,createPublicKey,createHash,sign,webcrypto} from 'node:crypto';
+import {canonical,stats} from '../lib/sovereign.js';
+const {subtle}=webcrypto,mode=process.env.MODE,origin=process.env.ALLOWED_ORIGIN||'https://www.ingraive.tech',field=2305843009213693951n;
+if(!['mpc','tee'].includes(mode))throw Error('MODE must be mpc or tee');
+let signer,guest;if(mode==='mpc'){signer=createPrivateKey(process.env.MPC_SIGNING_KEY_PEM);if(signer.asymmetricKeyType!=='ed25519')throw Error('Ed25519 key required');console.log('MPC public key',createPublicKey(signer).export({format:'der',type:'spki'}).subarray(-32).toString('hex'))}
+else{if(process.env.DSTACK_SIMULATOR_ENDPOINT)throw Error('Simulator prohibited');const {DstackClient}=await import('@phala/dstack-sdk');guest=new DstackClient('/var/run/dstack.sock')}
+const sessions=new Map(),te=new TextEncoder(),td=new TextDecoder(),b64=b=>Buffer.from(b).toString('base64'),from=s=>Buffer.from(s,'base64');
+const assert=(ok)=>{if(!ok)throw Error('Invalid input')};
+async function read(req){let n=0,parts=[];for await(const b of req){n+=b.length;if(n>180000)throw Error('Payload too large');parts.push(b)}return JSON.parse(Buffer.concat(parts))}
+async function compute(path,b){
+ if(mode==='mpc'&&path==='/sum'){assert(/^[a-f0-9]{64}$/.test(b.job)&&Array.isArray(b.shares)&&b.shares.length>0&&b.shares.length<=1000&&b.shares.every(s=>typeof s==='string'&&/^\d{1,19}$/.test(s)&&BigInt(s)<field));const body={job:b.job,count:b.shares.length,shareSum:String(b.shares.reduce((a,x)=>(a+BigInt(x))%field,0n))};return {...body,signature:sign(null,Buffer.from(canonical(body)),signer).toString('hex')}}
+ if(mode==='tee'){
+ assert(/^[a-f0-9]{64}$/.test(b.challenge));for(const [k,v] of sessions)if(v.expiry<Date.now())sessions.delete(k);
+ if(path==='/attest'){assert(sessions.size<500&&!sessions.has(b.challenge));const pair=await subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']),publicKey=b64(await subtle.exportKey('raw',pair.publicKey));const binding=createHash('sha256').update('iNGRAiVE/TEE/v1\n'+b.challenge+'\n'+publicKey).digest();
+ const report=await guest.getQuote(binding);assert(typeof report.quote==='string'&&report.quote.length>0);sessions.set(b.challenge,{pair,expiry:Date.now()+180000});return {challenge:b.challenge,publicKey,quote:report.quote,eventLog:report.event_log}}
+ if(path==='/compute'){const state=sessions.get(b.challenge);assert(state&&state.expiry>Date.now());sessions.delete(b.challenge);const peer=await subtle.importKey('raw',from(b.publicKey),{name:'ECDH',namedCurve:'P-256'},false,[]),shared=await subtle.deriveBits({name:'ECDH',public:peer},state.pair.privateKey,256),material=await subtle.importKey('raw',shared,'HKDF',false,['deriveKey']),aes=await subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:Buffer.from(b.challenge,'hex'),info:te.encode('iNGRAiVE/TEE/v1')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);assert(from(b.iv).length===12);const input=td.decode(await subtle.decrypt({name:'AES-GCM',iv:from(b.iv),additionalData:te.encode(b.challenge+':request')},aes,from(b.ciphertext))),result=stats(input),iv=webcrypto.getRandomValues(new Uint8Array(12)),ct=await subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(b.challenge+':response')},aes,te.encode(JSON.stringify(result)));return {challenge:b.challenge,iv:b64(iv),ciphertext:b64(ct)}}
+ }
+ throw Error('Unknown operation')
+}
+const server=http.createServer(async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.headers.origin===origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.setHeader('Vary','Origin')}if(req.method==='OPTIONS'){res.writeHead(204).end();return}if(req.method==='GET'&&req.url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({mode,process:'running',hardwareVerified:false}));return}if(req.method!=='POST'){res.writeHead(405).end();return}try{const result=await compute(req.url,await read(req));res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))}catch{res.writeHead(422,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Worker rejected request'}))}});
+server.requestTimeout=22000;server.listen(Number(process.env.PORT||8080),'0.0.0.0');

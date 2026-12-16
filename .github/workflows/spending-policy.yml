@@ -1,0 +1,35 @@
+name: Mainnet spending policy build
+on:
+  push:
+    paths:
+      - 'programs/spending-policy/**'
+      - '.github/workflows/spending-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: programs/spending-policy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Rust policy
+        run: cargo test --all-targets
+      - name: Install Solana toolchain
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v2.2.20/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Build SBF
+        run: |
+          cargo build-sbf
+          sha256sum target/deploy/ingraive_spending_policy.so | tee target/deploy/program.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ingraive-spending-policy-sbf
+          path: |
+            programs/spending-policy/target/deploy/ingraive_spending_policy.so
+            programs/spending-policy/target/deploy/program.sha256
+          if-no-files-found: error
