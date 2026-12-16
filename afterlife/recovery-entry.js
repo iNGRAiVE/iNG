@@ -1,0 +1,1 @@
+import {setupRecovery} from './client.js';setupRecovery();

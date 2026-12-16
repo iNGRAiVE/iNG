@@ -22,6 +22,7 @@ const $ = (id) => document.getElementById(id),
   LIMIT = IG3.rawLimit,
   CHUNK = IG2.chunkBytes,
   KEY = 'ig2-resume-v1';
+let afterlifeDraft=null;
 let wallet,
   plan,
   download,
@@ -182,7 +183,8 @@ async function prepare() {
   const payer = providerKey();
   let data, name, mime;
   const kind = $('kind').value;
-  if (kind === 'file') {
+  if(afterlifeDraft){data=un64(afterlifeDraft.data);name=afterlifeDraft.name;mime=afterlifeDraft.mime;if(await hash(data)!==afterlifeDraft.hash|| (afterlifeDraft.owner&&payer.toString()!==afterlifeDraft.owner))throw Error('AFTERLIFE draft or wallet mismatch');}
+  else if (kind === 'file') {
     const f = $('file').files[0];
     if (!f || f.size > LIMIT) throw Error('Choose a file up to 64 KiB');
     data = new Uint8Array(await f.arrayBuffer());
@@ -210,14 +212,14 @@ async function prepare() {
   mime = mime.slice(0, 80);
   if(enc.encode(mime).length>320)throw Error('MIME exceeds protocol bounds');
   let flags = '';
-  if ($('compress').checked) {
+  if (!afterlifeDraft && $('compress').checked) {
     const g = await transform(data, 'gzip').catch(() => null);
     if (g && g.length < data.length) {
       data = g;
       flags += 'g';
     }
   }
-  if ($('encrypt').checked || kind === 'capsule') {
+  if (!afterlifeDraft && ($('encrypt').checked || kind === 'capsule')) {
     data = await encrypt(data, $('pass').value);
     flags += 'e';
   }
@@ -543,6 +545,7 @@ async function writeCore(p,data){
  if(p.pending){if(p.next>=total||p.pending.memo!==coreMemo(p,data,p.next,p.refs)||!sig(p.pending.signature))throw Error('Pending record mismatch');await settle(p)}
  while(p.next<total){log('Record '+(p.next+1)+' / '+total+' — approve wallet');await send(p,coreMemo(p,data,p.next,p.refs))}
  const verified=await recover(p.prev);if(verified.hash!==p.hash||verified.payer!==p.payer||verified.version!==3)throw Error('Post-write verification failed');
+ if(afterlifeDraft&&p.hash===afterlifeDraft.hash&&p.mime===afterlifeDraft.mime&&p.flags==='n'){sessionStorage.setItem('ingraive-afterlife-return-v1',JSON.stringify({packageHash:afterlifeDraft.packageHash,index:afterlifeDraft.index,hash:p.hash,owner:p.payer,ref:p.prev}));const a=document.createElement('a');a.href='/afterlife.html#publish';a.textContent='RETURN TO AFTERLIFE / RECORD FINALIZED ↗';a.style.display='block';$('progress').parentElement.append(a);}
  localStorage.removeItem(KEY);plan=null;$('write').disabled=true;$('ref').value=p.prev;log('VERIFIED IG3 MANIFEST: '+p.prev);$('publish-link').href='/network.html?publish='+encodeURIComponent(p.prev)+'#archive';$('publish-link').hidden=false;$('echo-link').href='/echo.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('echo-link').hidden=false;$('nexus-link').href='/nexus.html?manifest='+encodeURIComponent(p.prev)+'#publish';$('nexus-link').hidden=false;$('phantom-link').href='/phantom.html?manifest='+encodeURIComponent(p.prev);$('phantom-link').hidden=false;location.hash='recover';out('verification','Finalized and verified. Click Verify on chain to recover.');
 }
 
@@ -553,3 +556,5 @@ const echoRef=new URLSearchParams(location.search).get('ref');if(sig(echoRef)){$
 
 // GENESIS receipt is a public local draft; CORE still requires preparation and wallet approval.
 if(new URLSearchParams(location.search).get('genesis')==='1'){try{const s=sessionStorage.getItem(ORIGIN_DRAFT);const p=JSON.parse(s);if(p.schema!=='ingraive/genesis-v1'||enc.encode(s).length>LIMIT)throw Error();$('kind').value='text';$('name').value='genesis-'+String(p.mint).slice(0,16)+'.json';$('content').value=s;$('consent').checked=false;sync();sessionStorage.removeItem(ORIGIN_DRAFT);out('estimate','GENESIS receipt loaded. Review, prepare and estimate before signing.');}catch{out('estimate','Receipt unavailable; download and upload manually.')}}
+
+if(new URLSearchParams(location.search).get('afterlife')==='1'){try{const d=JSON.parse(sessionStorage.getItem('ingraive-afterlife-draft-v1')||'null');if(!d||typeof d.data!=='string'||typeof d.hash!=='string'||!Number.isInteger(d.index)||!['application/octet-stream','application/vnd.ingraive.afterlife+json'].includes(d.mime))throw Error();afterlifeDraft=d;$('kind').value='file';$('compress').checked=false;$('encrypt').checked=false;$('consent').checked=false;sync();$('kind').disabled=true;$('file').disabled=true;$('compress').disabled=true;$('encrypt').disabled=true;out('estimate','AFTERLIFE draft loaded: '+d.name+'. Review PREPARE and consent before wallet approvals. Return link appears only after finalized verification.');const a=document.createElement('a');a.href='/afterlife.html#publish';a.textContent='RETURN TO AFTERLIFE (no new publication)';$('estimate').parentElement.append(a)}catch{out('estimate','AFTERLIFE draft unavailable. Return to AFTERLIFE and prepare again.')}}

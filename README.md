@@ -127,3 +127,6 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 
 ## ZERO WORLD 2.0 RC
 [Workspace](https://www.ingraive.tech/zero-world.html) · [SDK guide](public/zero-sdk-guide.txt). Encrypted vault, portable agent identities, signed read-only mandates, local challenge proofs, visible-page mainnet observations and opt-in public manifest registry. No autonomous spending, deployed policy contract, general-purpose ZK, TEE or MPC integration.
+
+## AFTERLIFE / CORE V4 RC
+[Workspace](https://www.ingraive.tech/afterlife.html) · [Format](public/afterlife-spec.txt). IGA1 segmented self-contained HTML packages up to 1 MiB, independent IG1/2/3 recovery, isolated runtime and original REVENANT game. User-funded publication and real on-chain game recovery remain unverified.
