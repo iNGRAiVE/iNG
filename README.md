@@ -133,3 +133,6 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 
 ## ALETHEIA verification RC
 [Workspace](https://www.ingraive.tech/aletheia.html) · [SDK specification](public/aletheia-spec.txt). Direct mainnet record reconstruction, provider corroboration, portable optionally wallet/PQ-signed passports, SOVEREIGN identity and ZERO WORLD mandate checks. RPC-dependent finality, local evidence index, no cross-chain light client or attested execution.
+
+## ORIGIN 1.0 RC
+[Workspace](https://www.ingraive.tech/origin.html) · [Specification](public/origin-spec.txt). Local SHA-256, wallet-approved mainnet Memo commitments, optional anchored ML-DSA proof certificates, exact-byte matching and same-wallet lineage. Files are not uploaded. Not a legal ownership registry.

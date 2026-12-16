@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --test test/roam.test.js test/mnemosyne.test.js test/privacy-sdk.test.js test/zero-world.test.js test/afterlife.test.js test/aletheia.test.js && vite build && node tools/build-phantom.mjs && node tools/build-developer.mjs && node tools/build-zero.mjs && node tools/build-afterlife.mjs && node tools/build-aletheia.mjs",
+    "build": "node --test test/roam.test.js test/mnemosyne.test.js test/privacy-sdk.test.js test/zero-world.test.js test/afterlife.test.js test/aletheia.test.js test/origin.test.js && vite build && node tools/build-phantom.mjs && node tools/build-developer.mjs && node tools/build-zero.mjs && node tools/build-afterlife.mjs && node tools/build-aletheia.mjs && node tools/build-origin.mjs",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack-project.mjs"
   },
