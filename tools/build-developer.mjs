@@ -1,0 +1,1 @@
+import {build} from 'esbuild';await build({entryPoints:['lib/developer-sdk.js'],bundle:true,minify:true,target:'es2022',platform:'browser',format:'esm',legalComments:'inline',define:{global:'globalThis'},outfile:'dist/ingraive-sdk.mjs'});console.log('SDK 1.4 standalone module built');

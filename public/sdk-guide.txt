@@ -1,0 +1,12 @@
+iNGRAiVE_ SDK 1.4.0 / RELEASE CANDIDATE
+Download https://www.ingraive.tech/ingraive-sdk.mjs and ingraive-sdk.d.ts.
+import {Ingraive,generateIdentity,seal,open,bytes,text} from './ingraive-sdk.mjs';
+const alice=generateIdentity(), bob=generateIdentity();
+const e=await seal(bytes('hello'),bob.public,alice);
+console.log(text(await open(e,bob,alice.public)));
+No server or token required for local encryption.
+Hosted API: create a key via Phantom login at /developers.html.
+const api=new Ingraive({apiKey:process.env.INGRAIVE_API_KEY});
+console.log(await api.slot());
+console.log(await api.balance('YOUR_WALLET'));
+Receipts record SHA-256 of JSON response data (network,operation,result) and ID; not on-chain attestations. Authenticated lookup via receipt(id). Free daily 30 reads per wallet; optional 100-credit invoice requires operator-configured treasury and pricing. Holder discount 20% if configured threshold met on finalized mainnet. No automatic buybacks. Existing standalone PHANTOM recovery SDK remains available. Encrypt and export before engraving through CORE; check Studio size limits, which include envelope overhead. CIPHER inbox stores encrypted bytes in Neon; sender/recipient/timestamp visible to service. Local portable exchange uses public-key fingerprints verified out of band. No forward secrecy, no independent audit, no claim of anonymity or quantum-resistant Solana consensus. Wallet linkage uses classical Ed25519. Keep encrypted backup and passphrase safe. Existing MNEMOSYNE plaintext history is not automatically migrated. No npm registry publication yet. Source: github.com/iNGRAiVE/iNG.

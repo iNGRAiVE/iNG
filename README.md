@@ -122,3 +122,5 @@ See [GENESIS](docs/genesis.md) for the Meteora DBC mainnet launch flow, optional
 
 ## SENTINEL V5.2_
 [On-chain intelligence](https://www.ingraive.tech/sentinel.html) · [Architecture](docs/sentinel.md).
+## SDK 1.0–1.4 / ACCESS, REVENUE, VEIL, CIPHER, SOVEREIGN
+[Developer portal](https://www.ingraive.tech/developers.html) · [SDK guide](public/sdk-guide.txt). Release candidate: local hybrid encryption and wallet-linked public identities, authenticated metered mainnet reads, portable encrypted envelopes and a hosted ciphertext inbox. Billing requires explicit treasury and price configuration. No automatic distributions or registry publication. No independent security audit.

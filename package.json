@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --test test/roam.test.js test/mnemosyne.test.js && vite build && node tools/build-phantom.mjs",
+    "build": "node --test test/roam.test.js test/mnemosyne.test.js test/privacy-sdk.test.js && vite build && node tools/build-phantom.mjs && node tools/build-developer.mjs",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack-project.mjs"
   },
@@ -18,7 +18,8 @@
     "three": "0.170.0",
     "@meteora-ag/dynamic-bonding-curve-sdk": "2.0.0",
     "bn.js": "5.2.2",
-    "@noble/hashes": "1.8.0"
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.7.0"
   },
   "devDependencies": {
     "vite": "6.4.1"
