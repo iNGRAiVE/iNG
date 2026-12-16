@@ -1,0 +1,28 @@
+name: Confidential worker build
+on:
+  push:
+    paths:
+      - 'remote-workers/**'
+      - '.github/workflows/confidential-workers.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Local worker integration and verifier policy tests
+        run: node --test remote-workers/test.mjs
+      - name: Build confidential worker
+        run: docker build -f remote-workers/Dockerfile -t ingraive-worker .
+      - name: Build independent TDX verifier
+        run: docker build -f remote-workers/verifier/Dockerfile -t ingraive-verifier .
+      - name: Check installed SDK interfaces (not hardware attestation)
+        run: |
+          docker run --rm --entrypoint node -w /app/remote-workers ingraive-worker --input-type=module -e "import {DstackClient} from '@phala/dstack-sdk'; if(typeof DstackClient.prototype.getQuote !== 'function') throw Error('Missing quote API')"
+          docker run --rm --entrypoint node -w /app/remote-workers/verifier ingraive-verifier --input-type=module -e "import dcap from '@phala/dcap-qvl'; if(typeof dcap.getCollateralAndVerify !== 'function') throw Error('Missing DCAP verifier API')"
