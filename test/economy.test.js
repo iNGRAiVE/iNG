@@ -237,32 +237,53 @@ test('Quorum counts votes on exactly the same slot', () => {
   assert.equal(chooseBlock([r, { ...r, slot: 56 }, bad]).state, 'partial')
   assert.equal(chooseBlock([r, { ...r, hash: b }, bad]).state, 'disagreement')
 })
-test('Preflight supports legacy and versioned messages without broadcasting', async () => {
+test('Preflight handles legacy and v0, RPC slot skew, null accounts and validator errors without submitting', async (t) => {
   const m = new TransactionMessage({
     payerKey: pk(a),
     recentBlockhash: h,
     instructions: [memo('inspect')],
   })
-  const rpc = {
-    getMultipleAccountsInfoAndContext: async () => ({
-      context: { slot: 22 },
-      value: [{ data: Buffer.alloc(0), lamports: 12345 }],
-    }),
-    getFeeForMessage: async () => ({ value: 5000 }),
-    simulateTransaction: async () => ({
-      value: {
-        err: null,
-        accounts: [{ data: ['', 'base64'], lamports: 7345 }],
+  const rpc = { rpcEndpoint: 'https://rpc.invalid' }
+  let err = null,
+    skew = true
+  const methods = []
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(url, rpc.rpcEndpoint)
+    const { method, params } = JSON.parse(opts.body)
+    methods.push(method)
+    const response = (value, slot = 20) =>
+      Response.json({ id: 1, result: { context: { slot }, value } })
+    if (method === 'getMultipleAccounts')
+      return response([{ data: ['', 'base64'], lamports: 12345 }])
+    if (method === 'getFeeForMessage') return response(5000)
+    assert.equal(method, 'simulateTransaction')
+    assert.equal(params[1].minContextSlot, 20)
+    if (skew) {
+      skew = false
+      return Response.json({ id: 1, error: { code: -32016 } })
+    }
+    return response(
+      {
+        err,
+        accounts: err ? [null] : [{ data: ['', 'base64'], lamports: 7345 }],
+        fee: err ? null : 5000,
       },
-      context: { slot: 23 },
-    }),
-  }
+      23,
+    )
+  })
   for (const msg of [m.compileToLegacyMessage(), m.compileToV0Message()]) {
     const raw = Buffer.from(new VersionedTransaction(msg).serialize()).toString(
       'base64',
     )
     assert.equal((await inspect(rpc, raw)).accounts[0].after.lamports, 7345)
+    err = 'InvalidAccountForFee'
+    const fail = await inspect(rpc, raw)
+    assert.equal(fail.error, err)
+    assert.equal(fail.ok, false)
+    err = null
   }
+  assert.equal(methods.filter((x) => x === 'simulateTransaction').length, 5)
+  await assert.rejects(inspect(rpc, 'not-base64'))
 })
 test('Pass challenges bind a single order, origin, signer and fresh nonce', () => {
   const proof = {

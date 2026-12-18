@@ -622,10 +622,14 @@ async function txFor(instructions) {
 async function review(tx, details) {
   const raw = bytes(tx),
     simulation = await post('simulate', { raw })
+  check(
+    simulation.messageHash === (await sha(tx.serializeMessage())),
+    'Preflight returned a different message',
+  )
   show({ details, simulation })
   check(
     simulation.ok && simulation.feeLamports !== null,
-    'Simulation failed. Inspect the output.',
+    'Simulation failed. ' + JSON.stringify(simulation.error),
   )
   approve(
     'Solana mainnet\n' +
