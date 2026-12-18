@@ -25,6 +25,7 @@ function schema(){return init??=(async()=>{for(const s of [
 "ALTER TABLE sg_orders ADD COLUMN IF NOT EXISTS x402_requirement jsonb",
 "ALTER TABLE sg_orders ADD COLUMN IF NOT EXISTS x402_message_hash text UNIQUE",
 "ALTER TABLE sg_orders ADD COLUMN IF NOT EXISTS x402_signature text",
+"ALTER TABLE sg_orders ADD COLUMN IF NOT EXISTS quote_until timestamptz",
 "CREATE TABLE IF NOT EXISTS sg_jobs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner text NOT NULL, requester text NOT NULL REFERENCES sg_agents(id), title text NOT NULL, description text NOT NULL, capability text NOT NULL, status text NOT NULL DEFAULT 'open', worker text REFERENCES sg_agents(id), receipt text REFERENCES sg_receipts(id), action jsonb NOT NULL, proof text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())",
 "CREATE TABLE IF NOT EXISTS sg_releases (id text PRIMARY KEY, owner text NOT NULL, agent text NOT NULL REFERENCES sg_agents(id), manifest jsonb NOT NULL, action jsonb NOT NULL, proof text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
 "CREATE TABLE IF NOT EXISTS sg_watches (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner text NOT NULL, target text NOT NULL, kind text NOT NULL, threshold bigint NOT NULL, last_value text, last_slot bigint, checked_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(owner,target,kind))",
@@ -54,14 +55,19 @@ if(req.method==='GET'){
  const delivered=(row,slot)=>{if(row.payment_sig)res.setHeader('PAYMENT-RESPONSE',encodeHeader({success:true,transaction:row.payment_sig,network:CAIP,payer:row.buyer}));return res.json({order:row.id,envelope:row.envelope,senderPublic:row.sender_public,paymentSignature:row.payment_sig,digest:row.digest,license:row.license,slot})};
  if(o.paid_at)return delivered(o);
  let accepted=o.x402_requirement;
- if(!accepted){const next=requirement(o,await getFeePayer());accepted=(await one('UPDATE sg_orders SET x402_requirement=COALESCE(x402_requirement,$1::jsonb) WHERE id=$2 RETURNING x402_requirement',[JSON.stringify(next),o.id])).x402_requirement}
+ if(!o.x402_message_hash&&(!accepted||!o.quote_until||new Date(o.quote_until).getTime()<=Date.now())){
+ if(req.headers['payment-signature'])return fail(res,410,'Payment intent expired. Refresh the quote before signing.');
+ const next=requirement(o,await getFeePayer());
+ const fresh=await one("UPDATE sg_orders SET x402_requirement=$1::jsonb,quote_until=now()+interval '10 minutes' WHERE id=$2 AND x402_message_hash IS NULL AND paid_at IS NULL RETURNING x402_requirement,quote_until",[JSON.stringify(next),o.id]);
+ requireIt(fresh,'Refresh payment status');accepted=fresh.x402_requirement;o.quote_until=fresh.quote_until;
+ }
  const required=challenge(o,accepted);
- if(!req.headers['payment-signature']){res.setHeader('PAYMENT-REQUIRED',encodeHeader(required));return res.status(402).json({...required,pending:!!o.x402_message_hash,settlementSignature:o.x402_signature})}
+ if(!req.headers['payment-signature']){res.setHeader('PAYMENT-REQUIRED',encodeHeader(required));return res.status(402).json({...required,expiresAt:o.quote_until,pending:!!o.x402_message_hash,settlementSignature:o.x402_signature})}
  requireIt((origin(req)||(['www.ingraive.tech','ingraive.tech'].includes(req.headers.host)&&req.headers['sec-fetch-site']==='same-origin'))&&await limit(req),'Payment origin or rate limit');
  if(o.x402_message_hash){if(o.x402_signature){try{const slot=await checkPayment(o,o.x402_signature);await q('UPDATE sg_orders SET payment_sig=$1,paid_at=now() WHERE id=$2 AND paid_at IS NULL',[o.x402_signature,o.id]);return delivered({...o,payment_sig:o.x402_signature},slot)}catch{}}return res.status(409).json({error:'Settlement pending; recover finalized signature, do not sign again.',signature:o.x402_signature})}
  const payload=decodeHeader(req.headers['payment-signature']),validated=validatePayload(payload,o,accepted),body={x402Version:2,paymentPayload:payload,paymentRequirements:accepted};
  const verified=await facilitator('/verify',body);requireIt(verified.isValid===true,'Facilitator did not verify the payment');
- const reserved=await one('UPDATE sg_orders SET x402_message_hash=$1 WHERE id=$2 AND x402_message_hash IS NULL AND paid_at IS NULL RETURNING id',[validated.hash,o.id]);if(!reserved)return fail(res,409,'Another settlement attempt is pending');
+ const reserved=await one('UPDATE sg_orders SET x402_message_hash=$1 WHERE id=$2 AND x402_message_hash IS NULL AND paid_at IS NULL AND quote_until>now() AND x402_requirement=$3::jsonb RETURNING id',[validated.hash,o.id,JSON.stringify(accepted)]);if(!reserved)return fail(res,409,'Another settlement attempt is pending');
  let settled;try{settled=await facilitator('/settle',body)}catch{return fail(res,409,'Settlement outcome unknown. Do not sign again; recover from mainnet.')}
  if(settled.success!==true||settled.network!==CAIP||!(/^[1-9A-HJ-NP-Za-km-z]{80,88}$/).test(settled.transaction||''))return fail(res,409,'Settlement unconfirmed. Do not initiate another payment.');
  await q('UPDATE sg_orders SET x402_signature=$1 WHERE id=$2 AND x402_message_hash=$3',[settled.transaction,o.id,validated.hash]);

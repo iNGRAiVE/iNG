@@ -1,6 +1,7 @@
 // The browser needs RPC access, but the upstream credentials belong on the server. Keep the
 // method allowlist and mainnet check at this boundary.
 
+import {failoverRead} from '../lib/economy-rpc.js';
 import {ownerBytes} from '../lib/publication.js';
 const MAINNET = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const allowed = new Set([
@@ -84,6 +85,11 @@ export default async function handler(req, res) {
       });
     return res.status(200).json({ jsonrpc: '2.0', id: b.id, result: data.result });
   } catch {
+    try {
+      const result=await failoverRead(b.method,b.params||[]);
+      res.setHeader('X-Read-Source','secondary');
+      return res.status(200).json({jsonrpc:'2.0',id:b.id,result});
+    } catch {}
     return res
       .status(503)
       .json({

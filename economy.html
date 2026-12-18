@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <meta name="theme-color" content="#080c09" />
+  <title>iNGRAiVE_ | Sovereign Economy</title>
+  <link rel="stylesheet" href="./economy.css" />
+  <header>
+    <div class="wrap bar">
+      <a href="/" class="brand">iNGRAiVE<span>_</span></a>
+      <nav>
+        <a href="/recall.html">Archive</a><a href="/sovereign.html">Sovereign</a
+        ><a href="/terminal.html">Terminal</a>
+      </nav>
+      <button id="login">Connect Phantom</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="mast">
+      <div class="hint">SOLANA / MAINNET</div>
+      <h1>Sovereign Economy<span>_</span></h1>
+      <div class="bar">
+        <div id="health">Checking finality…</div>
+        <button class="link" id="history">My activity ↗</button>
+      </div>
+    </section>
+    <div class="workspace">
+      <aside>
+        <label for="pick" class="hint">OPERATION INDEX / 24</label
+        ><select id="pick"></select>
+        <div id="index"></div>
+      </aside>
+      <article>
+        <div class="bar">
+          <span class="hint" id="position"></span
+          ><a id="back" aria-label="Previous tool">←</a
+          ><a id="next" aria-label="Next tool">→</a>
+        </div>
+        <div id="tools"></div>
+        <div id="status" role="status"></div>
+        <section id="result" hidden>
+          <div class="bar">
+            <b class="hint">OUTPUT</b
+            ><button class="link" id="copy">Copy</button
+            ><button class="link" id="save">Export JSON ↓</button>
+          </div>
+          <pre id="out"></pre>
+        </section>
+      </article>
+    </div>
+    <footer>
+      iNGRAiVE_ / Wallet approvals stay in Phantom. Review the recipient,
+      network fee and account creation costs before signing.
+    </footer>
+  </main>
+  <script type="module" src="./economy.js"></script>
+</html>

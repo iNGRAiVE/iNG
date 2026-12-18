@@ -5,22 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --test test/roam.test.js test/mnemosyne.test.js test/privacy-sdk.test.js test/zero-world.test.js test/afterlife.test.js test/aletheia.test.js test/origin.test.js test/sovereign.test.js test/sovereign-activation.test.js test/recall.test.js && vite build && node tools/build-phantom.mjs && node tools/build-developer.mjs && node tools/build-zero.mjs && node tools/build-afterlife.mjs && node tools/build-aletheia.mjs && node tools/build-origin.mjs && node tools/build-sovereign.mjs",
+    "build": "node --test test/roam.test.js test/mnemosyne.test.js test/privacy-sdk.test.js test/zero-world.test.js test/afterlife.test.js test/aletheia.test.js test/origin.test.js test/sovereign.test.js test/sovereign-activation.test.js test/recall.test.js test/economy.test.js && vite build && node tools/build-phantom.mjs && node tools/build-developer.mjs && node tools/build-zero.mjs && node tools/build-afterlife.mjs && node tools/build-aletheia.mjs && node tools/build-origin.mjs && node tools/build-sovereign.mjs",
     "test": "node --test test/*.test.js",
     "pack": "node tools/pack-project.mjs"
   },
   "dependencies": {
-    "@solana/web3.js": "1.98.4",
-    "@solana/spl-token": "0.4.14",
-    "@solana/spl-token-metadata": "0.1.6",
-    "buffer": "6.0.3",
-    "@neondatabase/serverless": "1.0.2",
-    "three": "0.170.0",
     "@meteora-ag/dynamic-bonding-curve-sdk": "2.0.0",
-    "bn.js": "5.2.2",
+    "@neondatabase/serverless": "1.0.2",
+    "@noble/curves": "1.9.7",
     "@noble/hashes": "1.8.0",
     "@noble/post-quantum": "0.7.0",
-    "@noble/curves": "1.9.7"
+    "@solana/spl-token": "0.4.14",
+    "@solana/spl-token-metadata": "0.1.6",
+    "@solana/web3.js": "1.98.4",
+    "@sqds/multisig": "2.1.4",
+    "bn.js": "5.2.2",
+    "buffer": "6.0.3",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "vite": "6.4.1"
